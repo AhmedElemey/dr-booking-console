@@ -31,6 +31,7 @@ public static class AdminSeeder
             Email = email,
             DisplayName = email,
             PasswordHash = AuthService.HashPassword(seed.Password),
+            PasswordVersion = Guid.NewGuid(),
             IsActive = true,
             CreatedAt = clock.GetUtcNow(),
         });
