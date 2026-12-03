@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Console.Api.Features.Auth;
 
 public sealed record CreateAdminRequest(string? Email, string? Password, string? DisplayName);
-
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+
 
 public static class AuthEndpoints
 {
@@ -29,6 +29,10 @@ public static class AuthEndpoints
             if (string.IsNullOrEmpty(request.Password))
             {
                 errors["password"] = ["Password is required."];
+            }
+            else if (request.Password.Length > AuthService.MaximumPasswordLength)
+            {
+                errors["password"] = [$"The password must be at most {AuthService.MaximumPasswordLength} characters."];
             }
 
             if (errors.Count > 0)
@@ -53,6 +57,10 @@ public static class AuthEndpoints
             {
                 errors["newPassword"] = [$"The new password must be at least {AuthService.MinimumPasswordLength} characters."];
             }
+            else if (request.NewPassword.Length > AuthService.MaximumPasswordLength)
+            {
+                errors["newPassword"] = [$"The new password must be at most {AuthService.MaximumPasswordLength} characters."];
+            }
 
             if (errors.Count > 0)
             {
@@ -64,10 +72,11 @@ public static class AuthEndpoints
                 throw ApiException.Validation("newPassword", "Choose a password that differs from the current one.");
             }
 
-            await auth.ChangePasswordAsync(user.Id(), request.CurrentPassword!, request.NewPassword!, ct);
+            var changed = await auth.ChangePasswordAsync(user.Id(), request.CurrentPassword!, request.NewPassword!, ct);
             audit.Add(user.Actor(), "admin.password_changed", null, new { Email = user.Actor() });
             await db.SaveChangesAsync(ct);
-            return Results.NoContent();
+            // The token used for this request is dead from now on; this fresh one keeps the caller signed in.
+            return Results.Ok(changed);
         }).RequireRateLimiting("console-login").WithTags("Auth");
 
         api.MapGet("me", async (ClaimsPrincipal user, ConsoleDbContext db, CancellationToken ct) =>
@@ -95,6 +104,10 @@ public static class AuthEndpoints
             {
                 errors["password"] = [$"Password must be at least {AuthService.MinimumPasswordLength} characters."];
             }
+            else if (request.Password.Length > AuthService.MaximumPasswordLength)
+            {
+                errors["password"] = [$"Password must be at most {AuthService.MaximumPasswordLength} characters."];
+            }
 
             if (errors.Count > 0)
             {
@@ -113,6 +126,7 @@ public static class AuthEndpoints
                 Email = normalized,
                 DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? normalized : request.DisplayName.Trim(),
                 PasswordHash = AuthService.HashPassword(request.Password!),
+                PasswordVersion = Guid.NewGuid(),
                 IsActive = true,
                 CreatedAt = clock.GetUtcNow(),
             };
