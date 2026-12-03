@@ -149,7 +149,10 @@ export class ChangePassword {
       next: () => {
         this.busy.set(false);
         this.done.set(true);
+        // Clearing the fields must not leave them showing "required" errors.
         this.form.reset();
+        this.form.markAsPristine();
+        this.form.markAsUntouched();
       },
       error: (e: unknown) => {
         this.busy.set(false);
