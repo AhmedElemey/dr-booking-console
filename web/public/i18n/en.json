@@ -13,7 +13,8 @@
     "admins": "Super admins",
     "logout": "Sign out",
     "dryRunMode": "Dry-run mode",
-    "dryRunModeHint": "The server is in DryRun mode: provisioning never touches GitHub."
+    "dryRunModeHint": "The server is in DryRun mode: provisioning never touches GitHub.",
+    "password": "Password"
   },
   "login": {
     "subtitle": "Sign in to the {{platform}} super admin console",
@@ -178,7 +179,9 @@
     "jobs": "Jobs",
     "audit": "Audit"
   },
-  "repos": { "empty": "No repositories yet. They appear after a real provisioning run." },
+  "repos": {
+    "empty": "No repositories yet. They appear after a real provisioning run."
+  },
   "jobs": {
     "empty": "No provisioning jobs yet.",
     "dryRun": "Dry run",
@@ -246,5 +249,16 @@
     "INTERNAL_ERROR": "Something went wrong on the server. Try again.",
     "NETWORK": "The server cannot be reached.",
     "UNKNOWN": "Something went wrong."
+  },
+  "password": {
+    "title": "Change password",
+    "subtitle": "Update the password you use to sign in to the console.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "hint": "At least 12 characters.",
+    "submit": "Change password",
+    "changed": "Your password has been changed.",
+    "mismatch": "The new password and its confirmation do not match."
   }
 }

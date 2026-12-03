@@ -38,6 +38,9 @@ import { LanguageService } from '../i18n/language.service';
         <a routerLink="/admins" routerLinkActive="active">
           <mat-icon>admin_panel_settings</mat-icon>{{ 'shell.admins' | translate }}
         </a>
+        <a routerLink="/account/password" routerLinkActive="active">
+          <mat-icon>key</mat-icon>{{ 'shell.password' | translate }}
+        </a>
       </nav>
       <span class="spacer"></span>
       @if (platform.provisioningMode() === 'DryRun') {

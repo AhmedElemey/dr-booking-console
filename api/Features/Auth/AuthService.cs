@@ -17,6 +17,9 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
 {
     private static readonly PasswordHasher<SuperAdmin> Hasher = new();
 
+    /// <summary>Shortest password the console accepts when one is set from the UI or the API.</summary>
+    public const int MinimumPasswordLength = 12;
+
     public static string HashPassword(string password) => Hasher.HashPassword(null!, password);
 
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
@@ -32,6 +35,21 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
 
         var expires = clock.GetUtcNow().AddHours(jwt.Value.ExpiresHours);
         return new LoginResponse(IssueToken(admin, expires), expires, AdminDto.From(admin));
+    }
+
+    /// <summary>
+    /// Replaces the signed-in admin's password after checking the current one.
+    /// The caller saves the change together with its audit entry.
+    /// </summary>
+    public async Task ChangePasswordAsync(Guid adminId, string currentPassword, string newPassword, CancellationToken ct)
+    {
+        var admin = await db.Admins.FirstOrDefaultAsync(a => a.Id == adminId, ct) ?? throw new ApiException(ErrorCodes.Unauthorized);
+        if (Hasher.VerifyHashedPassword(admin, admin.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+        {
+            throw new ApiException(ErrorCodes.InvalidCredentials);
+        }
+
+        admin.PasswordHash = HashPassword(newPassword);
     }
 
     private string IssueToken(SuperAdmin admin, DateTimeOffset expires)
