@@ -46,6 +46,12 @@ public sealed class SuperAdmin
 
     public string PasswordHash { get; set; } = "";
 
+    /// <summary>
+    /// Rotated on every password change. A token carries the version it was issued with, so every token
+    /// issued before the change stops working at the next request.
+    /// </summary>
+    public Guid PasswordVersion { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset CreatedAt { get; set; }
