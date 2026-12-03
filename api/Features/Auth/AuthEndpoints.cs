@@ -12,6 +12,8 @@ namespace Console.Api.Features.Auth;
 
 public sealed record CreateAdminRequest(string? Email, string? Password, string? DisplayName);
 
+public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
+
 public static class AuthEndpoints
 {
     public static void MapAuth(this RouteGroupBuilder api)
@@ -36,6 +38,37 @@ public static class AuthEndpoints
 
             return await auth.LoginAsync(request.Email!, request.Password!, ct);
         }).AllowAnonymous().RequireRateLimiting("console-login").WithTags("Auth");
+
+        // A super admin can rotate their own password. The current password is required so a stolen
+        // token alone cannot lock the real owner out of the console.
+        api.MapPost("auth/change-password", async (ChangePasswordRequest request, ClaimsPrincipal user, AuthService auth, ConsoleDbContext db, AuditLog audit, CancellationToken ct) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (string.IsNullOrEmpty(request.CurrentPassword))
+            {
+                errors["currentPassword"] = ["Current password is required."];
+            }
+
+            if (string.IsNullOrEmpty(request.NewPassword) || request.NewPassword.Length < AuthService.MinimumPasswordLength)
+            {
+                errors["newPassword"] = [$"The new password must be at least {AuthService.MinimumPasswordLength} characters."];
+            }
+
+            if (errors.Count > 0)
+            {
+                throw new ApiException(ErrorCodes.ValidationFailed, errors: errors);
+            }
+
+            if (request.NewPassword == request.CurrentPassword)
+            {
+                throw ApiException.Validation("newPassword", "Choose a password that differs from the current one.");
+            }
+
+            await auth.ChangePasswordAsync(user.Id(), request.CurrentPassword!, request.NewPassword!, ct);
+            audit.Add(user.Actor(), "admin.password_changed", null, new { Email = user.Actor() });
+            await db.SaveChangesAsync(ct);
+            return Results.NoContent();
+        }).RequireRateLimiting("console-login").WithTags("Auth");
 
         api.MapGet("me", async (ClaimsPrincipal user, ConsoleDbContext db, CancellationToken ct) =>
         {
