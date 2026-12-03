@@ -70,15 +70,25 @@ public sealed class AuthTests : IClassFixture<PostgresFixture>, IAsyncLifetime
         var tooShort = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = "short" });
         Assert.Equal("VALIDATION_FAILED", await tooShort.CodeAsync());
 
+        var tooLong = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = new string('a', 129) });
+        Assert.Equal("VALIDATION_FAILED", await tooLong.CodeAsync());
+
         var changed = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = "a-longer-pass-1" });
-        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+
+        // The token that made the change is dead; the one the change returned still works.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/me")).StatusCode);
+        var fresh = (await changed.JsonAsync()).GetProperty("accessToken").GetString()!;
+        using var freshClient = _factory.CreateClient();
+        freshClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fresh);
+        Assert.Equal(HttpStatusCode.OK, (await freshClient.GetAsync("/api/v1/me")).StatusCode);
 
         var stale = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { email = ConsoleApiFactory.AdminEmail, password = ConsoleApiFactory.AdminPassword });
         Assert.Equal("INVALID_CREDENTIALS", await stale.CodeAsync());
 
         var renewed = await _factory.LoginAsync(ConsoleApiFactory.AdminEmail, "a-longer-pass-1");
         var restored = await renewed.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = "a-longer-pass-1", newPassword = ConsoleApiFactory.AdminPassword });
-        Assert.Equal(HttpStatusCode.NoContent, restored.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
     }
 
     [Fact]
@@ -95,6 +105,9 @@ public sealed class AuthTests : IClassFixture<PostgresFixture>, IAsyncLifetime
         Assert.Equal("EMAIL_TAKEN", await duplicate.CodeAsync());
         var weak = await client.PostJsonAsync("/api/v1/admins", new { email = "third@example.com", password = "short" });
         Assert.Equal("VALIDATION_FAILED", await weak.CodeAsync());
+
+        var tooLong = await client.PostJsonAsync("/api/v1/admins", new { email = "third@example.com", password = new string('a', 129) });
+        Assert.Equal("VALIDATION_FAILED", await tooLong.CodeAsync());
 
         // The console uses one minimum everywhere: 12 characters.
         var tooShort = await client.PostJsonAsync("/api/v1/admins", new { email = "fourth@example.com", password = "elevenchars" });
