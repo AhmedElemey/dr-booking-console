@@ -33,6 +33,10 @@ export class ConsoleApi {
     return this.http.post<LoginResponse>(apiUrl('/auth/login'), { email, password });
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(apiUrl('/auth/change-password'), { currentPassword, newPassword });
+  }
+
   me(): Observable<Admin> {
     return this.http.get<Admin>(apiUrl('/me'));
   }
