@@ -57,6 +57,31 @@ public sealed class AuthTests : IClassFixture<PostgresFixture>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_super_admin_can_change_their_own_password_and_the_old_one_stops_working()
+    {
+        var client = await _factory.LoginAsync();
+
+        var anonymous = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = "a-longer-pass-1" });
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        var wrongCurrent = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = "wrong", newPassword = "a-longer-pass-1" });
+        Assert.Equal("INVALID_CREDENTIALS", await wrongCurrent.CodeAsync());
+
+        var tooShort = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = "short" });
+        Assert.Equal("VALIDATION_FAILED", await tooShort.CodeAsync());
+
+        var changed = await client.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = ConsoleApiFactory.AdminPassword, newPassword = "a-longer-pass-1" });
+        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+
+        var stale = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { email = ConsoleApiFactory.AdminEmail, password = ConsoleApiFactory.AdminPassword });
+        Assert.Equal("INVALID_CREDENTIALS", await stale.CodeAsync());
+
+        var renewed = await _factory.LoginAsync(ConsoleApiFactory.AdminEmail, "a-longer-pass-1");
+        var restored = await renewed.PostJsonAsync("/api/v1/auth/change-password", new { currentPassword = "a-longer-pass-1", newPassword = ConsoleApiFactory.AdminPassword });
+        Assert.Equal(HttpStatusCode.NoContent, restored.StatusCode);
+    }
+
+    [Fact]
     public async Task Admins_can_be_created_listed_and_deactivated()
     {
         var client = await _factory.LoginAsync();
