@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Console.Api.Features.Auth;
 
 public sealed record CreateAdminRequest(string? Email, string? Password, string? DisplayName);
-public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 
+public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 
 public static class AuthEndpoints
 {
