@@ -421,9 +421,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (method === 'POST' && path === '/admins') {
     const email = String(body['email'] ?? '').toLowerCase();
     if (db.admins.some((a) => a.email === email)) return problem(409, 'EMAIL_TAKEN');
-    if (!email.includes('@') || String(body['password'] ?? '').length < 10) {
+    if (!email.includes('@') || String(body['password'] ?? '').length < 12) {
       return problem(400, 'VALIDATION_FAILED', {
-        password: ['Password must be at least 10 characters.'],
+        password: ['Password must be at least 12 characters.'],
       });
     }
     const admin: Admin = {
