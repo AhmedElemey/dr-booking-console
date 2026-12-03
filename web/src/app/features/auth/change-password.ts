@@ -97,6 +97,9 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
         gap: 4px;
         inline-size: min(520px, 100%);
       }
+      .change-password mat-form-field {
+        margin-block-end: 12px;
+      }
       .change-password button[type='submit'] {
         align-self: flex-start;
         margin-block-start: 8px;
