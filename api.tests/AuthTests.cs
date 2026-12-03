@@ -96,6 +96,10 @@ public sealed class AuthTests : IClassFixture<PostgresFixture>, IAsyncLifetime
         var weak = await client.PostJsonAsync("/api/v1/admins", new { email = "third@example.com", password = "short" });
         Assert.Equal("VALIDATION_FAILED", await weak.CodeAsync());
 
+        // The console uses one minimum everywhere: 12 characters.
+        var tooShort = await client.PostJsonAsync("/api/v1/admins", new { email = "fourth@example.com", password = "elevenchars" });
+        Assert.Equal("VALIDATION_FAILED", await tooShort.CodeAsync());
+
         var secondClient = await _factory.LoginAsync("second@example.com", "another-long-pass");
         var list = await (await client.GetAsync("/api/v1/admins")).JsonAsync();
         Assert.True(list.GetArrayLength() >= 2);
