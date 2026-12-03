@@ -28,6 +28,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/clinic/clinic-page').then((m) => m.ClinicPage),
       },
       {
+        path: 'account/password',
+        loadComponent: () => import('./features/auth/change-password').then((m) => m.ChangePassword),
+      },
+      {
         path: 'admins',
         loadComponent: () => import('./features/admins/admins-page').then((m) => m.AdminsPage),
       },
