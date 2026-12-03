@@ -406,6 +406,14 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
     if (body['password'] === 'wrong') return problem(401, 'INVALID_CREDENTIALS');
     return ok({ accessToken: 'mock-token', expiresAt: iso(-480), admin: db.me });
   }
+  if (method === 'POST' && path === '/auth/change-password') {
+    if (!body['currentPassword'] || String(body['newPassword'] ?? '').length < 12) {
+      return problem(400, 'VALIDATION_FAILED');
+    }
+    if (body['currentPassword'] === 'wrong') return problem(401, 'INVALID_CREDENTIALS');
+    record(actor, 'admin.password_changed', null, { email: db.me.email });
+    return ok(null, 204);
+  }
   if (method === 'GET' && path === '/me') return ok(db.me);
   if (method === 'GET' && path === '/feature-catalog') return ok(MOCK_CATALOG);
 
