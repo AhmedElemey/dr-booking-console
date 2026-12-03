@@ -149,10 +149,8 @@ export class ChangePassword {
       next: () => {
         this.busy.set(false);
         this.done.set(true);
-        // Clearing the fields must not leave them showing "required" errors.
-        this.form.reset();
-        this.form.markAsPristine();
-        this.form.markAsUntouched();
+        // The fields keep what was typed: clearing them would leave every control showing a
+        // "required" error right under a success message.
       },
       error: (e: unknown) => {
         this.busy.set(false);
