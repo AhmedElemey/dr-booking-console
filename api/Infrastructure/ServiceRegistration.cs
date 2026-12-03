@@ -88,14 +88,23 @@ public static class ServiceRegistration
             };
             options.Events = new JwtBearerEvents
             {
-                // A deactivated super admin loses access immediately, not when the token expires.
+                // A deactivated super admin loses access immediately, not when the token expires, and a
+                // password change ends every session that signed in before it.
                 OnTokenValidated = async context =>
                 {
                     var db = context.HttpContext.RequestServices.GetRequiredService<ConsoleDbContext>();
                     var id = context.Principal!.Id();
-                    if (!await db.Admins.AnyAsync(a => a.Id == id && a.IsActive))
+                    var admin = await db.Admins.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+                    if (admin is null || !admin.IsActive)
                     {
                         context.Fail("inactive");
+                        return;
+                    }
+
+                    var version = context.Principal!.FindFirst(AuthService.PasswordVersionClaim)?.Value;
+                    if (!Guid.TryParse(version, out var issued) || issued != admin.PasswordVersion)
+                    {
+                        context.Fail("password changed");
                     }
                 },
             };
