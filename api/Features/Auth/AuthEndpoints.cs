@@ -91,9 +91,9 @@ public static class AuthEndpoints
                 errors["email"] = ["Enter a valid email address."];
             }
 
-            if (string.IsNullOrEmpty(request.Password) || request.Password.Length < 10)
+            if (string.IsNullOrEmpty(request.Password) || request.Password.Length < AuthService.MinimumPasswordLength)
             {
-                errors["password"] = ["Password must be at least 10 characters."];
+                errors["password"] = [$"Password must be at least {AuthService.MinimumPasswordLength} characters."];
             }
 
             if (errors.Count > 0)
