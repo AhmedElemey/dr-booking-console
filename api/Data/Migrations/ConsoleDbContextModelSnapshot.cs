@@ -310,6 +310,10 @@ namespace Console.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
+                    b.Property<Guid>("PasswordVersion")
+                        .HasColumnType("uuid")
+                        .HasColumnName("password_version");
+
                     b.HasKey("Id")
                         .HasName("pk_admins");
 

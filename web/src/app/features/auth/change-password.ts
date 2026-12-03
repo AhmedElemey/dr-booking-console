@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroupDirective, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ConsoleApi } from '../../core/api/console.api';
+import { AuthService } from '../../core/auth/auth.service';
 import { errorCode, errorMessageKey } from '../../core/http/error-codes';
 
 /** Lets the signed-in super admin rotate their own password, so SuperAdmin__Password is not the only way. */
@@ -39,6 +41,7 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
           formControlName="currentPassword"
           dir="ltr"
           autocomplete="current-password"
+          [errorStateMatcher]="matcher"
         />
       </mat-form-field>
 
@@ -50,6 +53,7 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
           formControlName="newPassword"
           dir="ltr"
           autocomplete="new-password"
+          [errorStateMatcher]="matcher"
         />
         <mat-hint>{{ 'password.hint' | translate }}</mat-hint>
       </mat-form-field>
@@ -62,6 +66,7 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
           formControlName="confirmPassword"
           dir="ltr"
           autocomplete="new-password"
+          [errorStateMatcher]="matcher"
         />
       </mat-form-field>
 
@@ -92,6 +97,9 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
         gap: 4px;
         inline-size: min(520px, 100%);
       }
+      .change-password mat-form-field {
+        margin-block-end: 12px;
+      }
       .change-password button[type='submit'] {
         align-self: flex-start;
         margin-block-start: 8px;
@@ -115,18 +123,26 @@ import { errorCode, errorMessageKey } from '../../core/http/error-codes';
 export class ChangePassword {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ConsoleApi);
+  private readonly auth = inject(AuthService);
 
   protected readonly busy = signal(false);
   protected readonly done = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  /** Mirrors AuthService.MinimumPasswordLength on the API. */
+  /** After a successful change the form is cleared on purpose, so it must not paint "required" errors. */
+  protected readonly matcher = new SuccessSafeErrorMatcher(this.done);
+
+  /** Mirrors AuthService.MinimumPasswordLength and MaximumPasswordLength on the API. */
   protected readonly minimumLength = 12;
+  protected readonly maximumLength = 128;
 
   protected readonly form = this.fb.nonNullable.group({
-    currentPassword: ['', [Validators.required]],
-    newPassword: ['', [Validators.required, Validators.minLength(this.minimumLength)]],
-    confirmPassword: ['', [Validators.required]],
+    currentPassword: ['', [Validators.required, Validators.maxLength(this.maximumLength)]],
+    newPassword: [
+      '',
+      [Validators.required, Validators.minLength(this.minimumLength), Validators.maxLength(this.maximumLength)],
+    ],
+    confirmPassword: ['', [Validators.required, Validators.maxLength(this.maximumLength)]],
   });
 
   protected submit(): void {
@@ -146,16 +162,31 @@ export class ChangePassword {
     this.busy.set(true);
     this.error.set(null);
     this.api.changePassword(currentPassword, newPassword).subscribe({
-      next: () => {
+      next: (res) => {
         this.busy.set(false);
         this.done.set(true);
-        // The fields keep what was typed: clearing them would leave every control showing a
-        // "required" error right under a success message.
+        // The change ends the token this request was made with, so keep the session on the fresh one.
+        this.auth.adoptToken(res.accessToken);
+        // Clear the fields so no password stays on screen, and mark them untouched so clearing does not
+        // paint a "required" error under the success message.
+        this.form.reset();
+        this.form.markAsUntouched();
       },
       error: (e: unknown) => {
         this.busy.set(false);
         this.error.set(errorMessageKey(errorCode(e)));
       },
     });
+  }
+}
+
+/** Hides field errors once the change succeeded: the cleared form is empty, not wrong. */
+class SuccessSafeErrorMatcher implements ErrorStateMatcher {
+  constructor(private readonly done: () => boolean) {}
+
+  isErrorState(control: FormControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    if (this.done()) return false;
+    const submitted = !!form && form.submitted;
+    return !!(control && control.invalid && (control.dirty || control.touched || submitted));
   }
 }

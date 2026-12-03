@@ -17,8 +17,17 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
 {
     private static readonly PasswordHasher<SuperAdmin> Hasher = new();
 
+    /// <summary>The password version a token was issued for; see <see cref="SuperAdmin.PasswordVersion"/>.</summary>
+    public const string PasswordVersionClaim = "pwdv";
+
     /// <summary>Shortest password the console accepts when one is set from the UI or the API.</summary>
     public const int MinimumPasswordLength = 12;
+
+    /// <summary>
+    /// Longest password the console accepts. Hashing is deliberately slow, so an unbounded password is a
+    /// free way to burn CPU; 128 is far past any real password.
+    /// </summary>
+    public const int MaximumPasswordLength = 128;
 
     public static string HashPassword(string password) => Hasher.HashPassword(null!, password);
 
@@ -38,10 +47,11 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
     }
 
     /// <summary>
-    /// Replaces the signed-in admin's password after checking the current one.
-    /// The caller saves the change together with its audit entry.
+    /// Replaces the signed-in admin's password after checking the current one, and returns a fresh token.
+    /// Rotating the password version kills every session issued before this change, including the one that
+    /// made it; the caller saves the change together with its audit entry.
     /// </summary>
-    public async Task ChangePasswordAsync(Guid adminId, string currentPassword, string newPassword, CancellationToken ct)
+    public async Task<LoginResponse> ChangePasswordAsync(Guid adminId, string currentPassword, string newPassword, CancellationToken ct)
     {
         var admin = await db.Admins.FirstOrDefaultAsync(a => a.Id == adminId, ct) ?? throw new ApiException(ErrorCodes.Unauthorized);
         if (Hasher.VerifyHashedPassword(admin, admin.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
@@ -50,6 +60,9 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
         }
 
         admin.PasswordHash = HashPassword(newPassword);
+        admin.PasswordVersion = Guid.NewGuid();
+        var expires = clock.GetUtcNow().AddHours(jwt.Value.ExpiresHours);
+        return new LoginResponse(IssueToken(admin, expires), expires, AdminDto.From(admin));
     }
 
     private string IssueToken(SuperAdmin admin, DateTimeOffset expires)
@@ -62,6 +75,7 @@ public sealed class AuthService(ConsoleDbContext db, IOptions<JwtOptions> jwt, T
             [
                 new Claim(JwtRegisteredClaimNames.Sub, admin.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, admin.Email),
+                new Claim(PasswordVersionClaim, admin.PasswordVersion.ToString()),
             ],
             notBefore: clock.GetUtcNow().UtcDateTime,
             expires: expires.UtcDateTime,

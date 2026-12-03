@@ -34,6 +34,12 @@ export class AuthService {
     }
   }
 
+  /** Replaces the stored token, for the fresh one a password change returns. */
+  adoptToken(token: string): void {
+    this.accessToken.set(token);
+    this.writeToken(token);
+  }
+
   login(email: string, password: string): Observable<Admin> {
     return this.api.login(email, password).pipe(
       tap((res) => {
