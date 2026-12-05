@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -12,6 +13,7 @@ import { Clinic } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
+import { ClinicCreateDialog } from './clinic-create-dialog';
 
 /** The platform's clinics: one row each in the clinic's own table, with its switches and its audit trail behind it. */
 @Component({
@@ -30,6 +32,9 @@ import { localized } from '../../core/i18n/localized';
         <h1>{{ 'clinics.title' | translate }}</h1>
         <p class="muted">{{ 'clinics.subtitle' | translate }}</p>
       </div>
+      <button mat-flat-button type="button" (click)="create()">
+        <mat-icon>add</mat-icon>{{ 'clinics.new' | translate }}
+      </button>
     </div>
 
     @if (loading()) {
@@ -79,6 +84,7 @@ import { localized } from '../../core/i18n/localized';
 })
 export class ClinicsList {
   private readonly api = inject(ConsoleApi);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly languages = inject(LanguageService);
 
@@ -94,6 +100,17 @@ export class ClinicsList {
 
   protected name(clinic: Clinic): string {
     return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
+  }
+
+  /** The wizard that used to create clinics is gone, so this is the form that replaces it. */
+  protected async create(): Promise<void> {
+    const created = await firstValueFrom(
+      this.dialog.open<ClinicCreateDialog, void, Clinic | null>(ClinicCreateDialog).afterClosed(),
+    );
+    if (created) {
+      this.page.set(1);
+      await this.load();
+    }
   }
 
   protected turn(event: PageEvent): void {

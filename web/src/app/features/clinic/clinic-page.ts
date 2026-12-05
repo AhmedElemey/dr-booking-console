@@ -19,6 +19,9 @@ import { localized } from '../../core/i18n/localized';
 /**
  * One clinic: its switches and its audit trail. There is nothing to provision here, because a clinic is a row in the
  * clinic's own table and its switches are rows next to it.
+ *
+ * There is no deposit field: the deposit is locked by the owner's decision and the backend stores null for it, so
+ * offering a box that writes nothing would be a lie.
  */
 @Component({
   selector: 'app-clinic-page',
@@ -47,17 +50,6 @@ import { localized } from '../../core/i18n/localized';
     }
 
     @if (features(); as current) {
-      <section class="clinic-card">
-        <h2>{{ 'clinic.deposit' | translate }}</h2>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'clinic.depositAmount' | translate }}</mat-label>
-          <input matInput type="number" min="0" step="1" [(ngModel)]="deposit" name="deposit" />
-        </mat-form-field>
-        <button mat-flat-button type="button" (click)="saveDeposit()">
-          {{ 'common.save' | translate }}
-        </button>
-      </section>
-
       @for (group of groups(); track group.name) {
         <section class="clinic-card">
           <h2>{{ ('groups.' + group.name) | translate }}</h2>
@@ -119,7 +111,6 @@ export class ClinicPage {
   protected readonly features = signal<ClinicFeatures | null>(null);
   protected readonly audit = signal<AuditEntry[]>([]);
   protected readonly loading = signal(true);
-  protected deposit: number | null = null;
 
   protected readonly groups = computed(() => {
     const groups = new Map<string, FeatureDefinition[]>();
@@ -156,20 +147,10 @@ export class ClinicPage {
     await this.save({ features: { [key]: value } });
   }
 
-  protected async saveDeposit(): Promise<void> {
-    const amount = this.deposit;
-    await this.save(
-      amount === null || amount === undefined
-        ? { clearDepositAmountEgp: true }
-        : { depositAmountEgp: amount },
-    );
-  }
-
   private async save(update: Parameters<ConsoleApi['updateFeatures']>[1]): Promise<void> {
     try {
       const updated = await firstValueFrom(this.api.updateFeatures(this.id(), update));
       this.features.set(updated);
-      this.deposit = updated.depositAmountEgp;
       this.toast.success('common.saved');
       this.audit.set((await firstValueFrom(this.api.audit(this.id(), 1))).items);
     } catch (error) {
@@ -188,7 +169,6 @@ export class ClinicPage {
       ]);
       this.catalog.set(catalog);
       this.features.set(features);
-      this.deposit = features.depositAmountEgp;
       this.audit.set(audit.items);
       this.clinic.set(clinics.items.find((c) => c.id === this.id()) ?? null);
     } catch (error) {

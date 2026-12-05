@@ -82,9 +82,11 @@ export class AuthService {
   }
 }
 
+// The console's tokens live in sessionStorage, not localStorage: a super admin's session reaches every clinic, so it
+// must end with the tab. A closed browser leaves no usable refresh token on a shared machine.
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
@@ -92,8 +94,8 @@ function read(key: string): string | null {
 
 function write(key: string, value: string | null): void {
   try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
   } catch {
     // Storage blocked: the session just will not survive a reload.
   }

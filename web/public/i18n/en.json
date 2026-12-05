@@ -80,7 +80,21 @@
     "active": "Active",
     "suspended": "Suspended",
     "activateToast": "Clinic activated",
-    "suspendToast": "Clinic suspended"
+    "suspendToast": "Clinic suspended",
+    "createTitle": "New clinic",
+    "createHint": "A clinic is a row in the platform, not a provisioning run. Repositories, keys and branding are set later, from the clinic's own page.",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "addressAr": "Address in Arabic",
+    "addressEn": "Address in English",
+    "city": "City",
+    "cityHint": "One of the platform's cities, as the API lists them.",
+    "region": "Governorate",
+    "regionHint": "Left empty, it follows the city.",
+    "phone": "Clinic phone",
+    "slug": "Slug (optional)",
+    "create": "Create clinic",
+    "createdToast": "Clinic created"
   },
   "wizard": {
     "title": "New clinic",
