@@ -47,10 +47,12 @@ PORT=8080                                                 # the port the contain
 Content-Security-Policy written at the same time allows that one origin and nothing else. One image therefore serves
 any environment, and a restart with a new value is enough.
 
-Because the browser calls the backend across origins, the backend has to allow this site's origin and no other:
+Because the browser calls the backend across origins, the backend has to allow this site's origin and no other.
+On moonlight-backend-test this site is https://drbooking-console-test.onrender.com, and 0, 1 and 2 of the allowed
+origins are already in use, so it goes in the next free slot:
 
 ```
-Cors__AllowedOrigins__0=https://<console site origin>
+Cors__AllowedOrigins__3=https://drbooking-console-test.onrender.com
 ```
 
 Do not put a wildcard there: the console API sends credentials and the backend refuses `*` with credentials anyway.
