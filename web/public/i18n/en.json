@@ -33,7 +33,8 @@
     "totpCode": "6-digit code",
     "recoveryCode": "Recovery code",
     "useRecoveryCode": "Use a recovery code",
-    "useAuthenticator": "Use your authenticator app"
+    "useAuthenticator": "Use your authenticator app",
+    "recoveryCodesShownBefore": "These recovery codes were shown once, when this authenticator was first set up. Sign in with a code from the app."
   },
   "status": {
     "Draft": "Draft",
@@ -306,7 +307,8 @@
     "NETWORK": "The server cannot be reached.",
     "UNKNOWN": "Something went wrong.",
     "OTP_INVALID": "That code is not valid. Try the next code from your app.",
-    "RATE_LIMITED": "Too many attempts. Wait a minute and try again."
+    "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
+    "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again."
   },
   "password": {
     "title": "Change password",
