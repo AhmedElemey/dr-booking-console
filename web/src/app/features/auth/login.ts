@@ -84,13 +84,17 @@ type Step = 'credentials' | 'enrol' | 'verify';
               [alt]="'login.enrolQrAlt' | translate"
             />
             <p class="muted">{{ enrolment.account }}</p>
-            <h2>{{ 'login.recoveryCodesTitle' | translate }}</h2>
-            <p class="form-error">{{ 'login.recoveryCodesOnce' | translate }}</p>
-            <ul class="recovery-codes">
-              @for (code of enrolment.recoveryCodes; track code) {
-                <li>{{ code }}</li>
-              }
-            </ul>
+            @if (enrolment.recoveryCodes.length) {
+              <h2>{{ 'login.recoveryCodesTitle' | translate }}</h2>
+              <p class="form-error">{{ 'login.recoveryCodesOnce' | translate }}</p>
+              <ul class="recovery-codes">
+                @for (code of enrolment.recoveryCodes; track code) {
+                  <li>{{ code }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ 'login.recoveryCodesShownBefore' | translate }}</p>
+            }
           }
           <button mat-flat-button type="button" (click)="step.set('verify')">
             {{ 'login.enrolDone' | translate }}
@@ -235,6 +239,7 @@ export class Login {
 const LOGIN_ERRORS: Record<string, string> = {
   NETWORK: 'errors.NETWORK',
   UNAUTHORIZED: 'errors.INVALID_CREDENTIALS',
+  SESSION_EXPIRED: 'errors.SESSION_EXPIRED',
   OTP_INVALID: 'errors.OTP_INVALID',
   RATE_LIMITED: 'errors.RATE_LIMITED',
   VALIDATION_FAILED: 'errors.VALIDATION_FAILED',

@@ -6,6 +6,7 @@ import { ProblemDetails } from '../api/models';
 export const KNOWN_ERROR_CODES = [
   'VALIDATION_FAILED',
   'UNAUTHORIZED',
+  'SESSION_EXPIRED',
   'INVALID_CREDENTIALS',
   'FORBIDDEN',
   'NOT_FOUND',
