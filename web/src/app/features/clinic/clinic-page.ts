@@ -1,213 +1,295 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { Clinic } from '../../core/api/models';
-import { contrastText } from '../../core/colors';
-import { PlatformService } from '../../core/config/platform.service';
+import {
+  AuditEntry,
+  Clinic,
+  ClinicFeatures,
+  FeatureDefinition,
+  TeamMember,
+} from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
-import { ConfirmDialog } from '../../shared/confirm-dialog';
-import { KeyDialog } from '../../shared/key-dialog';
-import { StatusChip } from '../../shared/status-chip';
-import { AuditTab } from './audit-tab';
-import { BrandTab } from './brand-tab';
-import { FeaturesTab } from './features-tab';
-import { JobsTab } from './jobs-tab';
-import { ProvisionDialog } from './provision-dialog';
-import { ReposTab } from './repos-tab';
 
+/**
+ * One clinic: its switches and its audit trail. There is nothing to provision here, because a clinic is a row in the
+ * clinic's own table and its switches are rows next to it.
+ *
+ * There is no deposit field: the deposit is locked by the owner's decision and the backend stores null for it, so
+ * offering a box that writes nothing would be a lie.
+ */
 @Component({
   selector: 'app-clinic-page',
   imports: [
-    AuditTab,
-    BrandTab,
-    FeaturesTab,
-    JobsTab,
+    DatePipe,
+    FormsModule,
     MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
     MatProgressBarModule,
-    MatTabsModule,
-    ReposTab,
+    MatSelectModule,
     RouterLink,
-    StatusChip,
     TranslatePipe,
   ],
-  templateUrl: './clinic-page.html',
+  template: `
+    <div class="page-head">
+      <div>
+        <a mat-button routerLink="/clinics"><mat-icon>arrow_back</mat-icon>{{ 'common.back' | translate }}</a>
+        <h1>{{ clinic() ? name(clinic()!) : ('clinics.features' | translate) }}</h1>
+        <p class="muted">{{ 'clinic.switchesHint' | translate }}</p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (features(); as current) {
+      @for (group of groups(); track group.name) {
+        <section class="clinic-card">
+          <h2>{{ ('groups.' + group.name) | translate }}</h2>
+          @for (feature of group.features; track feature.key) {
+            <div class="feature-row">
+              <div>
+                <strong>{{ featureName(feature) }}</strong>
+                <p class="muted">{{ featureDescription(feature) }}</p>
+                <span class="status-chip" [class.off]="!valueOf(feature.key).effective">
+                  {{ (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate }}
+                  @if (valueOf(feature.key).hasOverride) {
+                    · {{ 'clinic.overridden' | translate }}
+                  }
+                </span>
+              </div>
+              <div class="actions">
+                <button mat-button type="button" (click)="setOverride(feature.key, true)">
+                  {{ 'clinic.enable' | translate }}
+                </button>
+                <button mat-button type="button" (click)="setOverride(feature.key, false)">
+                  {{ 'clinic.disable' | translate }}
+                </button>
+                <button mat-button type="button" (click)="setOverride(feature.key, null)">
+                  {{ 'clinic.useDefault' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    }
+
+    <section class="clinic-card">
+      <h2>{{ 'clinic.teamTitle' | translate }}</h2>
+      <p class="muted">{{ 'clinic.teamHint' | translate }}</p>
+      <div class="member-form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberPhone' | translate }}</mat-label>
+          <input matInput dir="ltr" [(ngModel)]="member.phone" name="memberPhone" placeholder="+201000000000" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberName' | translate }}</mat-label>
+          <input matInput [(ngModel)]="member.fullName" name="memberName" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberRole' | translate }}</mat-label>
+          <mat-select [(ngModel)]="member.role" name="memberRole">
+            <mat-option value="ClinicStaff">{{ 'clinic.roleStaff' | translate }}</mat-option>
+            <mat-option value="Doctor">{{ 'clinic.roleDoctor' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (member.role === 'Doctor') {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.doctorNameAr' | translate }}</mat-label>
+            <input matInput dir="rtl" [(ngModel)]="member.nameAr" name="memberNameAr" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.doctorNameEn' | translate }}</mat-label>
+            <input matInput dir="ltr" [(ngModel)]="member.nameEn" name="memberNameEn" />
+          </mat-form-field>
+        } @else {
+          <mat-checkbox [(ngModel)]="member.isAdmin" name="memberIsAdmin">
+            {{ 'clinic.memberIsAdmin' | translate }}
+          </mat-checkbox>
+        }
+      </div>
+      <button mat-flat-button type="button" [disabled]="adding() || !memberComplete()" (click)="addMember()">
+        {{ 'clinic.addMember' | translate }}
+      </button>
+      @if (added().length > 0) {
+        <ul class="member-list">
+          @for (person of added(); track person.id) {
+            <li>
+              <strong>{{ person.fullName || person.phone }}</strong>
+              <span class="muted">{{ person.phone }} · {{ roleLabel(person) | translate }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="clinic-card">
+      <h2>{{ 'clinic.audit' | translate }}</h2>
+      @if (audit().length === 0) {
+        <p class="muted">{{ 'clinic.auditEmpty' | translate }}</p>
+      }
+      <ul class="audit-list">
+        @for (entry of audit(); track entry.id) {
+          <li>
+            <span class="muted">{{ entry.at | date: 'short' }}</span>
+            <strong>{{ entry.action }}</strong>
+            <span class="muted">{{ entry.actor }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  `,
 })
 export class ClinicPage {
   private readonly api = inject(ConsoleApi);
-  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly languages = inject(LanguageService);
-  protected readonly platform = inject(PlatformService);
+  private readonly languages = inject(LanguageService);
 
   readonly id = input.required<string>();
 
   protected readonly clinic = signal<Clinic | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly auditKey = signal('');
-  protected readonly running = computed(() => {
-    const status = this.clinic()?.latestJob?.status;
-    return status === 'Queued' || status === 'Running';
-  });
-  protected readonly displayName = computed(() => {
-    const c = this.clinic();
-    return c ? localized(this.languages.language(), c.nameAr, c.nameEn) : '';
-  });
-  protected readonly headerText = computed(() =>
-    contrastText(this.clinic()?.primaryColor ?? '#3F3CCF'),
-  );
-  protected readonly provisionLabel = computed(() => {
-    switch (this.clinic()?.status) {
-      case 'Failed':
-        return 'actions.retry';
-      case 'Active':
-        return 'actions.reprovision';
-      default:
-        return 'actions.provision';
-    }
-  });
+  protected readonly catalog = signal<FeatureDefinition[]>([]);
+  protected readonly features = signal<ClinicFeatures | null>(null);
+  protected readonly audit = signal<AuditEntry[]>([]);
+  protected readonly loading = signal(true);
 
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private keyShown = false;
+  /** The person being added to this clinic, and the ones added since the page opened. */
+  protected member = emptyMember();
+  protected readonly adding = signal(false);
+  protected readonly added = signal<TeamMember[]>([]);
+
+  protected readonly groups = computed(() => {
+    const groups = new Map<string, FeatureDefinition[]>();
+    for (const feature of this.catalog()) {
+      if (!feature.available) continue;
+      const list = groups.get(feature.group) ?? [];
+      list.push(feature);
+      groups.set(feature.group, list);
+    }
+    return [...groups.entries()].map(([name, features]) => ({ name, features }));
+  });
 
   constructor() {
-    this.destroyRef.onDestroy(() => clearTimeout(this.timer));
-    queueMicrotask(() => this.load());
+    void this.load();
   }
 
-  protected load(): void {
-    clearTimeout(this.timer);
-    this.api.clinic(this.id()).subscribe((c) => {
-      this.clinic.set(c);
-      this.auditKey.set(`${c.updatedAt}|${c.latestJob?.status}`);
-      this.showInitialKey();
-      if (c.latestJob?.status === 'Queued' || c.latestJob?.status === 'Running') {
-        this.timer = setTimeout(() => this.load(), 1500);
-      }
-    });
+  protected name(clinic: Clinic): string {
+    return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
   }
 
-  /** The key a first real provisioning generated arrives through navigation state, shown exactly once. */
-  private showInitialKey(): void {
-    if (this.keyShown) return;
-    this.keyShown = true;
-    const key = (history.state as { apiKey?: string | null } | null)?.apiKey;
-    if (key) {
-      this.dialog.open(KeyDialog, { data: { apiKey: key }, disableClose: true, width: '560px' });
-      history.replaceState({ ...history.state, apiKey: null }, '');
+  protected featureName(feature: FeatureDefinition): string {
+    return localized(this.languages.language(), feature.nameAr, feature.nameEn);
+  }
+
+  protected featureDescription(feature: FeatureDefinition): string {
+    return localized(this.languages.language(), feature.descriptionAr, feature.descriptionEn);
+  }
+
+  protected valueOf(key: string): { effective: boolean; hasOverride: boolean } {
+    return this.features()?.features[key] ?? { effective: false, hasOverride: false };
+  }
+
+  protected async setOverride(key: string, value: boolean | null): Promise<void> {
+    await this.save({ features: { [key]: value } });
+  }
+
+  protected roleLabel(person: TeamMember): string {
+    return person.role === 'Doctor' ? 'clinic.roleDoctor' : 'clinic.roleStaff';
+  }
+
+  /** The API refuses a member without a phone, a name and a role; a doctor also needs both profile names. */
+  protected memberComplete(): boolean {
+    const m = this.member;
+    const base = m.phone.trim().length > 0 && m.fullName.trim().length > 0;
+    return m.role === 'Doctor'
+      ? base && m.nameAr.trim().length > 0 && m.nameEn.trim().length > 0
+      : base;
+  }
+
+  protected async addMember(): Promise<void> {
+    if (this.adding() || !this.memberComplete()) return;
+    this.adding.set(true);
+    const m = this.member;
+    try {
+      const created = await firstValueFrom(
+        this.api.addTeamMember(this.id(), {
+          phone: m.phone.trim(),
+          fullName: m.fullName.trim(),
+          role: m.role,
+          nameAr: m.role === 'Doctor' ? m.nameAr.trim() : null,
+          nameEn: m.role === 'Doctor' ? m.nameEn.trim() : null,
+          specialtyId: null,
+          isAdmin: m.role === 'ClinicStaff' ? m.isAdmin : null,
+        }),
+      );
+      this.added.update((list) => [created, ...list]);
+      this.member = emptyMember();
+      this.toast.success('clinic.memberAdded');
+    } catch (error) {
+      // PHONE_IN_USE and the validation messages name the problem; the toast shows it.
+      this.toast.error(error);
+    } finally {
+      this.adding.set(false);
     }
   }
 
-  protected repoPlan(c: Clinic): string[] {
-    const on = (key: string) => c.features.find((f) => f.key === key)?.enabled;
-    const kinds = [
-      'backend',
-      'dashboard',
-      ...(on('mobileApp') ? ['mobile'] : []),
-      ...(on('website') ? ['website'] : []),
-    ];
-    return kinds.map((k) => `${c.slug}-${k}`);
+  private async save(update: Parameters<ConsoleApi['updateFeatures']>[1]): Promise<void> {
+    try {
+      const updated = await firstValueFrom(this.api.updateFeatures(this.id(), update));
+      this.features.set(updated);
+      this.toast.success('common.saved');
+      this.audit.set((await firstValueFrom(this.api.audit(this.id(), 1))).items);
+    } catch (error) {
+      this.toast.error(error);
+    }
   }
 
-  protected async provision(): Promise<void> {
-    const c = this.clinic();
-    if (!c) return;
-    const result = await firstValueFrom(
-      this.dialog
-        .open<ProvisionDialog, unknown, { dryRun: boolean } | null>(ProvisionDialog, {
-          data: { titleKey: this.provisionLabel(), repos: this.repoPlan(c) },
-          width: '520px',
-        })
-        .afterClosed(),
-    );
-    if (!result) return;
-    this.busy.set(true);
-    this.api.provision(c.id, result.dryRun).subscribe({
-      next: (res) => {
-        this.busy.set(false);
-        this.toast.success('actions.started');
-        this.load();
-        if (res.apiKey)
-          this.dialog.open(KeyDialog, {
-            data: { apiKey: res.apiKey },
-            disableClose: true,
-            width: '560px',
-          });
-      },
-      error: () => this.busy.set(false),
-    });
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [catalog, features, audit, clinics] = await Promise.all([
+        firstValueFrom(this.api.catalog()),
+        firstValueFrom(this.api.features(this.id())),
+        firstValueFrom(this.api.audit(this.id(), 1)),
+        firstValueFrom(this.api.clinics(1, 100)),
+      ]);
+      this.catalog.set(catalog);
+      this.features.set(features);
+      this.audit.set(audit.items);
+      this.clinic.set(clinics.items.find((c) => c.id === this.id()) ?? null);
+    } catch (error) {
+      this.toast.error(error);
+    } finally {
+      this.loading.set(false);
+    }
   }
+}
 
-  protected syncConfig(): void {
-    const c = this.clinic();
-    if (!c) return;
-    this.busy.set(true);
-    this.api.syncConfig(c.id).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.toast.success('actions.started');
-        this.load();
-      },
-      error: () => this.busy.set(false),
-    });
-  }
-
-  protected async toggleSuspend(): Promise<void> {
-    const c = this.clinic();
-    if (!c) return;
-    const suspending = c.status !== 'Suspended';
-    const ok = await firstValueFrom(
-      this.dialog
-        .open<ConfirmDialog, unknown, boolean>(ConfirmDialog, {
-          data: {
-            titleKey: suspending ? 'suspend.title' : 'activate.title',
-            messageKey: suspending ? 'suspend.message' : 'activate.message',
-            confirmKey: suspending ? 'actions.suspend' : 'actions.activate',
-          },
-        })
-        .afterClosed(),
-    );
-    if (!ok) return;
-    (suspending ? this.api.suspend(c.id) : this.api.activate(c.id)).subscribe((next) => {
-      this.clinic.set(next);
-      this.toast.success(suspending ? 'suspend.done' : 'activate.done');
-      this.load();
-    });
-  }
-
-  protected async rotateKey(): Promise<void> {
-    const c = this.clinic();
-    if (!c) return;
-    const ok = await firstValueFrom(
-      this.dialog
-        .open<ConfirmDialog, unknown, boolean>(ConfirmDialog, {
-          data: {
-            titleKey: 'rotate.title',
-            messageKey: 'rotate.message',
-            confirmKey: 'rotate.confirm',
-          },
-        })
-        .afterClosed(),
-    );
-    if (!ok) return;
-    this.api.rotateKey(c.id).subscribe((res) => {
-      this.dialog.open(KeyDialog, {
-        data: { apiKey: res.apiKey },
-        disableClose: true,
-        width: '560px',
-      });
-      this.load();
-    });
-  }
+function emptyMember(): {
+  phone: string;
+  fullName: string;
+  role: 'ClinicStaff' | 'Doctor';
+  nameAr: string;
+  nameEn: string;
+  isAdmin: boolean;
+} {
+  return { phone: '', fullName: '', role: 'ClinicStaff', nameAr: '', nameEn: '', isAdmin: false };
 }

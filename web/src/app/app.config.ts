@@ -14,15 +14,13 @@ import { PlatformService } from './core/config/platform.service';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { LanguageService } from './core/i18n/language.service';
 import { PlatformTranslateLoader } from './core/i18n/platform-loader';
-import { mockInterceptors } from './core/mock/mock-providers';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    // The error interceptor sits outside the auth interceptor; the mock backend (demo builds
-    // only) is innermost and answers instead of the network.
-    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor, ...mockInterceptors])),
+    // The error interceptor sits outside the auth interceptor, so a refused session is reported once.
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
     provideTranslateService({
       loader: { provide: TranslateLoader, useClass: PlatformTranslateLoader },
       fallbackLang: 'en',

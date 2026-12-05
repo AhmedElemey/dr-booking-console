@@ -35,24 +35,12 @@ import { LanguageService } from '../i18n/language.service';
         <a routerLink="/clinics" routerLinkActive="active">
           <mat-icon>local_hospital</mat-icon>{{ 'shell.clinics' | translate }}
         </a>
-        <a routerLink="/admins" routerLinkActive="active">
-          <mat-icon>admin_panel_settings</mat-icon>{{ 'shell.admins' | translate }}
-        </a>
-        <a routerLink="/account/password" routerLinkActive="active">
-          <mat-icon>key</mat-icon>{{ 'shell.password' | translate }}
-        </a>
       </nav>
       <span class="spacer"></span>
-      @if (platform.provisioningMode() === 'DryRun') {
-        <span class="mode-pill" [title]="'shell.dryRunModeHint' | translate">
-          {{ 'shell.dryRunMode' | translate }}
-        </span>
-      }
       <button mat-button type="button" (click)="languages.toggle()">
         <mat-icon>translate</mat-icon>
         {{ languages.language() === 'ar' ? 'English' : 'العربية' }}
       </button>
-      <span class="shell-user">{{ auth.admin()?.email }}</span>
       <button
         mat-icon-button
         type="button"

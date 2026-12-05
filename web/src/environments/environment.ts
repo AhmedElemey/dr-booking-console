@@ -1,5 +1,6 @@
 export const environment = {
   production: false,
-  mock: false,
-  apiBaseUrl: 'http://localhost:5280',
+  // Same origin in development too: `ng serve` proxies /api to the backend (see proxy.conf.json), so the app never
+  // needs the API's address baked in and the browser never talks cross-origin.
+  apiBaseUrl: '',
 };

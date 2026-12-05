@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import {
   EnvironmentProviders,
   Provider,
@@ -12,7 +12,6 @@ import ar from '../../public/i18n/ar.json';
 import en from '../../public/i18n/en.json';
 import { fillPlatform } from '../app/core/i18n/platform-loader';
 import { LanguageService } from '../app/core/i18n/language.service';
-import { mockBackendInterceptor } from '../app/core/mock/mock-backend';
 
 /** Translation providers loaded with the real ar/en files, starting in `lang`. */
 export function provideTestTranslations(
@@ -30,9 +29,9 @@ export function provideTestTranslations(
   ];
 }
 
-/** HttpClient answered by the in-memory mock backend, plus a router with no routes. */
-export function provideMockApi(): (Provider | EnvironmentProviders)[] {
-  return [provideHttpClient(withInterceptors([mockBackendInterceptor])), provideRouter([])];
+/** HttpClient with no backend, plus a router with no routes. */
+export function provideTestApi(): (Provider | EnvironmentProviders)[] {
+  return [provideHttpClient(), provideRouter([])];
 }
 
 export const flatten = (obj: object, prefix = ''): string[] =>

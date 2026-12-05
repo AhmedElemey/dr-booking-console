@@ -1,68 +1,57 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 
 import { ConsoleApi } from '../api/console.api';
-import { Admin } from '../api/models';
+import { ConsoleChallenge, ConsoleEnrolment, ConsoleSession } from '../api/models';
 
 const TOKEN_KEY = 'console.token';
+const EXPIRY_KEY = 'console.expiresAt';
 
-/** Session state. The JWT is also kept in localStorage so a reload keeps the session (8 h expiry). */
+/**
+ * The console session. It is a backend console session, not this app's own: an email and a password, then a code from
+ * the authenticator, and thirty minutes of token with no refresh. When it ends, the admin signs in again.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ConsoleApi);
   private readonly router = inject(Router);
 
-  readonly accessToken = signal<string | null>(this.readToken());
-  readonly admin = signal<Admin | null>(null);
-  readonly isAuthenticated = computed(() => this.admin() !== null);
+  readonly accessToken = signal<string | null>(read(TOKEN_KEY));
+  readonly expiresAt = signal<string | null>(read(EXPIRY_KEY));
 
-  private readToken(): string | null {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
+  readonly isAuthenticated = computed(() => {
+    const token = this.accessToken();
+    const expires = this.expiresAt();
+    return !!token && !!expires && new Date(expires).getTime() > Date.now();
+  });
+
+  /** Step one: the email and password, answered with a challenge, never with a session. */
+  start(email: string, password: string): Observable<ConsoleChallenge> {
+    return this.api.startSession(email, password);
   }
 
-  private writeToken(token: string | null): void {
-    try {
-      if (token) localStorage.setItem(TOKEN_KEY, token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // Storage blocked: the session just will not survive a reload.
-    }
+  /** First sign-in only: the QR to scan and the recovery codes, which are shown once and never again. */
+  enrol(challengeToken: string): Observable<ConsoleEnrolment> {
+    return this.api.enrol(challengeToken);
   }
 
-  /** Replaces the stored token, for the fresh one a password change returns. */
-  adoptToken(token: string): void {
-    this.accessToken.set(token);
-    this.writeToken(token);
+  /** Step two: a code from the authenticator, or a recovery code. */
+  verify(challengeToken: string, code: string): Observable<ConsoleSession> {
+    return this.api.verify(challengeToken, code).pipe(tap((session) => this.adopt(session)));
   }
 
-  login(email: string, password: string): Observable<Admin> {
-    return this.api.login(email, password).pipe(
-      tap((res) => {
-        this.accessToken.set(res.accessToken);
-        this.writeToken(res.accessToken);
-        this.admin.set(res.admin);
-      }),
-      map((res) => res.admin),
-    );
+  verifyWithRecoveryCode(challengeToken: string, recoveryCode: string): Observable<ConsoleSession> {
+    return this.api
+      .verifyWithRecoveryCode(challengeToken, recoveryCode)
+      .pipe(tap((session) => this.adopt(session)));
   }
 
-  /** Resolves the signed-in admin, restoring the session from the stored token. */
-  load(): Observable<Admin | null> {
-    const current = this.admin();
-    if (current) return of(current);
-    if (!this.accessToken()) return of(null);
-    return this.api.me().pipe(
-      tap((admin) => this.admin.set(admin)),
-      catchError(() => {
-        this.clear();
-        return of(null);
-      }),
-    );
+  /** Whether there is a live session. An expired one is cleared, because nothing here can renew it. */
+  load(): Observable<boolean> {
+    if (this.isAuthenticated()) return of(true);
+    this.clear();
+    return of(false);
   }
 
   logout(): void {
@@ -70,7 +59,7 @@ export class AuthService {
     void this.router.navigate(['/login']);
   }
 
-  /** Called when the API rejects the token. */
+  /** Called when the API refuses the token: the session is over either way. */
   expire(): void {
     this.clear();
     if (!this.router.url.startsWith('/login')) {
@@ -78,9 +67,36 @@ export class AuthService {
     }
   }
 
+  private adopt(session: ConsoleSession): void {
+    this.accessToken.set(session.token);
+    this.expiresAt.set(session.expiresAt);
+    write(TOKEN_KEY, session.token);
+    write(EXPIRY_KEY, session.expiresAt);
+  }
+
   private clear(): void {
     this.accessToken.set(null);
-    this.admin.set(null);
-    this.writeToken(null);
+    this.expiresAt.set(null);
+    write(TOKEN_KEY, null);
+    write(EXPIRY_KEY, null);
+  }
+}
+
+// The console's tokens live in sessionStorage, not localStorage: a super admin's session reaches every clinic, so it
+// must end with the tab. A closed browser leaves no usable refresh token on a shared machine.
+function read(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null): void {
+  try {
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Storage blocked: the session just will not survive a reload.
   }
 }

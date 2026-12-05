@@ -1,41 +1,29 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest, debounceTime, distinctUntilChanged, startWith, switchMap, tap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { ClinicStatus, ClinicSummary } from '../../core/api/models';
-import { contrastText } from '../../core/colors';
+import { Clinic } from '../../core/api/models';
+import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
-import { StatusChip } from '../../shared/status-chip';
+import { ClinicCreateDialog } from './clinic-create-dialog';
 
-const STATUSES: ClinicStatus[] = ['Draft', 'Provisioning', 'Active', 'Failed', 'Suspended'];
-
+/** The platform's clinics: one row each in the clinic's own table, with its switches and its audit trail behind it. */
 @Component({
   selector: 'app-clinics-list',
   imports: [
-    DatePipe,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatPaginatorModule,
     MatProgressBarModule,
-    MatSelectModule,
-    ReactiveFormsModule,
     RouterLink,
-    StatusChip,
     TranslatePipe,
   ],
   template: `
@@ -44,33 +32,16 @@ const STATUSES: ClinicStatus[] = ['Draft', 'Provisioning', 'Active', 'Failed', '
         <h1>{{ 'clinics.title' | translate }}</h1>
         <p class="muted">{{ 'clinics.subtitle' | translate }}</p>
       </div>
-      <a mat-flat-button routerLink="/clinics/new"
-        ><mat-icon>add</mat-icon>{{ 'clinics.new' | translate }}</a
-      >
-    </div>
-
-    <div class="filters">
-      <mat-form-field appearance="outline" class="grow">
-        <mat-label>{{ 'clinics.search' | translate }}</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput [formControl]="search" />
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'clinics.status' | translate }}</mat-label>
-        <mat-select [formControl]="status">
-          <mat-option value="">{{ 'clinics.allStatuses' | translate }}</mat-option>
-          @for (s of statuses; track s) {
-            <mat-option [value]="s">{{ 'status.' + s | translate }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <button mat-flat-button type="button" (click)="create()">
+        <mat-icon>add</mat-icon>{{ 'clinics.new' | translate }}
+      </button>
     </div>
 
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
     }
 
-    @if (!loading() && items().length === 0) {
+    @if (!loading() && clinics().length === 0) {
       <div class="empty">
         <mat-icon>local_hospital</mat-icon>
         <p>{{ 'clinics.empty' | translate }}</p>
@@ -78,113 +49,93 @@ const STATUSES: ClinicStatus[] = ['Draft', 'Provisioning', 'Active', 'Failed', '
     }
 
     <div class="clinic-grid">
-      @for (c of items(); track c.id) {
+      @for (clinic of clinics(); track clinic.id) {
         <div class="clinic-card">
-          <span
-            class="clinic-swatch"
-            [style.background]="c.primaryColor"
-            [style.color]="onColor(c.primaryColor)"
-          >
-            {{ initial(c) }}
-            <i class="accent-dot" [style.background]="c.accentColor"></i>
+          <h2>{{ name(clinic) }}</h2>
+          <p class="muted">{{ clinic.city }} · {{ clinic.region }} · {{ clinic.slug }}</p>
+          <span class="status-chip" [class.off]="!clinic.isActive">
+            {{ (clinic.isActive ? 'clinics.active' : 'clinics.suspended') | translate }}
           </span>
-          <span class="clinic-main">
-            <a class="card-link" [routerLink]="['/clinics', c.id]"
-              ><strong>{{ name(c) }}</strong></a
-            >
-            <code class="slug" dir="ltr">{{ c.slug }}</code>
-          </span>
-          <app-status-chip [status]="c.status" />
-          <dl class="clinic-meta">
-            <div>
-              <dt>{{ 'clinics.features' | translate }}</dt>
-              <dd>{{ c.enabledFeatureCount }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'clinics.repos' | translate }}</dt>
-              <dd>
-                @if (c.repos.length === 0) {
-                  <span class="muted">—</span>
-                }
-                @for (r of c.repos; track r.kind) {
-                  <a
-                    class="repo-link"
-                    [href]="r.htmlUrl"
-                    target="_blank"
-                    rel="noopener"
-                    [title]="r.fullName"
-                    >{{ 'repoKind.' + r.kind | translate }}</a
-                  >
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>{{ 'clinics.created' | translate }}</dt>
-              <dd>{{ c.createdAt | date: 'mediumDate' : undefined : languages.language() }}</dd>
-            </div>
-          </dl>
+          <div class="actions">
+            <a mat-button [routerLink]="['/clinics', clinic.id]">{{ 'clinics.features' | translate }}</a>
+            @if (clinic.isActive) {
+              <button mat-button type="button" (click)="setActive(clinic, false)">
+                {{ 'clinics.suspend' | translate }}
+              </button>
+            } @else {
+              <button mat-button type="button" (click)="setActive(clinic, true)">
+                {{ 'clinics.activate' | translate }}
+              </button>
+            }
+          </div>
         </div>
       }
     </div>
 
-    @if (total() > pageSize) {
-      <mat-paginator
-        [length]="total()"
-        [pageSize]="pageSize"
-        [pageIndex]="page() - 1"
-        [hidePageSize]="true"
-        (page)="onPage($event)"
-      />
-    }
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="pageSize"
+      [pageIndex]="page() - 1"
+      [pageSizeOptions]="[20, 50, 100]"
+      (page)="turn($event)"
+      [attr.aria-label]="'clinics.title' | translate"
+    />
   `,
 })
 export class ClinicsList {
   private readonly api = inject(ConsoleApi);
-  protected readonly languages = inject(LanguageService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
+  private readonly languages = inject(LanguageService);
 
-  protected readonly statuses = STATUSES;
-  protected readonly pageSize = 20;
-  protected readonly search = new FormControl('', { nonNullable: true });
-  protected readonly status = new FormControl<ClinicStatus | ''>('', { nonNullable: true });
-  protected readonly items = signal<ClinicSummary[]>([]);
+  protected readonly clinics = signal<Clinic[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
+  protected readonly pageSize = 20;
   protected readonly loading = signal(true);
 
   constructor() {
-    combineLatest([
-      this.search.valueChanges.pipe(startWith(''), debounceTime(250), distinctUntilChanged()),
-      this.status.valueChanges.pipe(startWith('' as ClinicStatus | '')),
-      toObservable(this.page),
-    ])
-      .pipe(
-        tap(() => this.loading.set(true)),
-        switchMap(([q, s, p]) => this.api.clinics(q, s, p, this.pageSize)),
-        takeUntilDestroyed(),
-      )
-      .subscribe({
-        next: (res) => {
-          this.items.set(res.items);
-          this.total.set(res.total);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    void this.load();
   }
 
-  protected name(c: ClinicSummary): string {
-    return localized(this.languages.language(), c.nameAr, c.nameEn);
+  protected name(clinic: Clinic): string {
+    return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
   }
 
-  protected initial(c: ClinicSummary): string {
-    return this.name(c).charAt(0).toUpperCase();
+  /** The wizard that used to create clinics is gone, so this is the form that replaces it. */
+  protected async create(): Promise<void> {
+    const created = await firstValueFrom(
+      this.dialog.open<ClinicCreateDialog, void, Clinic | null>(ClinicCreateDialog).afterClosed(),
+    );
+    if (created) {
+      this.page.set(1);
+      await this.load();
+    }
   }
 
-  protected onColor(hex: string): string {
-    return contrastText(hex);
+  protected turn(event: PageEvent): void {
+    this.page.set(event.pageIndex + 1);
+    void this.load();
   }
 
-  protected onPage(e: PageEvent): void {
-    this.page.set(e.pageIndex + 1);
+  protected async setActive(clinic: Clinic, active: boolean): Promise<void> {
+    const updated = await firstValueFrom(
+      active ? this.api.activate(clinic.id) : this.api.suspend(clinic.id),
+    );
+    this.clinics.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
+    this.toast.success(active ? 'clinics.activateToast' : 'clinics.suspendToast');
+  }
+
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const page = await firstValueFrom(this.api.clinics(this.page(), this.pageSize));
+      this.clinics.set(page.items);
+      this.total.set(page.totalCount);
+    } catch (error) {
+      this.toast.error(error);
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

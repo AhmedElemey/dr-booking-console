@@ -1,42 +1,103 @@
 export type AppLang = 'ar' | 'en';
 
-export type ClinicStatus = 'Draft' | 'Provisioning' | 'Active' | 'Failed' | 'Suspended';
-export type RepoKind = 'Backend' | 'Dashboard' | 'Mobile' | 'Website';
-export type JobStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed';
-export type StepStatus = 'Pending' | 'Running' | 'Succeeded' | 'Skipped' | 'Failed';
-
-export interface Platform {
-  name: string;
-  provisioningMode: 'GitHub' | 'DryRun';
+/** A failed request in the API's problem+json shape. */
+export interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string[]>;
 }
 
-export interface Admin {
-  id: string;
-  email: string;
-  displayName: string;
-  isActive: boolean;
-  createdAt: string;
-}
-
-export interface LoginResponse {
-  accessToken: string;
-  expiresAt: string;
-  admin: Admin;
-}
+/** The shapes the backend console API answers with. There is one set of rules and one table for clinics, and the console
+ * reads them through /api/v1/console. */
 
 export interface Page<T> {
   items: T[];
-  total: number;
   page: number;
   pageSize: number;
+  totalCount: number;
 }
 
-export interface ProblemDetails {
-  code?: string;
-  title?: string;
-  detail?: string;
-  feature?: string;
-  errors?: Record<string, string[]>;
+export interface Platform {
+  name: string;
+}
+
+export interface Clinic {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  slug: string;
+  region: string;
+  addressAr: string;
+  addressEn: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+  phone: string;
+  timezone: string;
+  isActive: boolean;
+  showPrices: boolean;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
+}
+
+/** What a new clinic needs: a row in the clinic's own table, nothing provisioned. */
+export interface ClinicDraft {
+  nameAr: string;
+  nameEn: string;
+  addressAr: string;
+  addressEn: string;
+  city: string;
+  phone: string;
+  timezone: string;
+  slug: string | null;
+  region: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** A person being given a place in a clinic: a staff account, or a doctor with an unpublished profile. */
+export interface TeamMemberDraft {
+  phone: string;
+  fullName: string;
+  role: 'ClinicStaff' | 'Doctor';
+  /** Doctors only: the profile's name in each language. */
+  nameAr?: string | null;
+  nameEn?: string | null;
+  specialtyId?: string | null;
+  /** Clinic staff only: whether this account may correct a closed visit. */
+  isAdmin?: boolean | null;
+}
+
+export interface TeamMember {
+  id: string;
+  phone: string;
+  fullName: string | null;
+  role: 'ClinicStaff' | 'Doctor';
+  isActive: boolean;
+  clinicId: string | null;
+  doctorId: string | null;
+  isAdmin: boolean | null;
+}
+
+/** One switch, as the clinic has it now and whether that is an override or the platform default. */
+export interface FeatureValue {
+  effective: boolean;
+  hasOverride: boolean;
+}
+
+export interface ClinicFeatures {
+  clinicId: string;
+  depositAmountEgp: number | null;
+  features: Record<string, FeatureValue>;
+}
+
+export interface FeatureUpdate {
+  features?: Record<string, boolean | null>;
+  depositAmountEgp?: number | null;
+  clearDepositAmountEgp?: boolean;
 }
 
 export interface FeatureDefinition {
@@ -48,108 +109,8 @@ export interface FeatureDefinition {
   group: string;
   available: boolean;
   defaultEnabled: boolean;
-  createsRepo: RepoKind | null;
-  /** Short provider-setup hint for the clinic backend, when the feature needs keys (or says none are needed). */
-  setupNoteAr?: string | null;
-  setupNoteEn?: string | null;
-}
-
-export interface FeatureState {
-  key: string;
-  enabled: boolean;
-  updatedAt: string | null;
-  updatedBy: string | null;
-}
-
-export interface Repo {
-  kind: RepoKind;
-  fullName: string;
-  htmlUrl: string;
-}
-
-export interface ClinicSummary {
-  id: string;
-  slug: string;
-  nameAr: string;
-  nameEn: string;
-  primaryColor: string;
-  accentColor: string;
-  status: ClinicStatus;
-  enabledFeatureCount: number;
-  repos: Repo[];
-  createdAt: string;
-}
-
-export interface JobStep {
-  name: string;
-  status: StepStatus;
-  message: string | null;
-  at: string | null;
-}
-
-export interface Job {
-  id: string;
-  clinicId: string;
-  dryRun: boolean;
-  status: JobStatus;
-  steps: JobStep[];
-  startedAt: string | null;
-  finishedAt: string | null;
-  startedBy: string;
-  createdAt: string;
-}
-
-export interface Clinic {
-  id: string;
-  slug: string;
-  nameAr: string;
-  nameEn: string;
-  taglineAr: string;
-  taglineEn: string;
-  primaryColor: string;
-  accentColor: string;
-  supportPhone: string;
-  domain: string;
-  androidApplicationId: string;
-  iosBundleId: string;
-  logoSvg: string | null;
-  status: ClinicStatus;
-  hasApiKey: boolean;
-  apiKeyPrefix: string | null;
-  createdAt: string;
-  updatedAt: string;
-  features: FeatureState[];
-  repos: Repo[];
-  latestJob: Job | null;
-}
-
-/** Fields of a new clinic as the wizard collects them. */
-export interface ClinicDraft {
-  slug: string;
-  nameAr: string;
-  nameEn: string;
-  taglineAr: string;
-  taglineEn: string;
-  primaryColor: string;
-  accentColor: string;
-  supportPhone: string;
-  domain: string;
-  androidApplicationId: string;
-  iosBundleId: string;
-  logoSvg: string | null;
-  features: Record<string, boolean>;
-}
-
-export type ClinicPatch = Partial<Omit<ClinicDraft, 'slug' | 'features'>>;
-
-export interface ConfigPreview {
-  config: Record<string, unknown>;
-  repos: string[];
-}
-
-export interface ProvisionResponse {
-  job: Job;
-  apiKey: string | null;
+  setupNoteAr: string | null;
+  setupNoteEn: string | null;
 }
 
 export interface AuditEntry {
@@ -158,5 +119,25 @@ export interface AuditEntry {
   actor: string;
   action: string;
   clinicId: string | null;
-  details: Record<string, unknown>;
+  details: unknown;
+}
+
+/** What the console sign-in needs next: set the authenticator up, or give a code from it. */
+export interface ConsoleChallenge {
+  challengeToken: string;
+  nextStep: 'enrol' | 'verify';
+}
+
+/** The QR the admin scans, and the recovery codes shown exactly once. */
+export interface ConsoleEnrolment {
+  qrPngBase64: string;
+  recoveryCodes: string[];
+  issuer: string;
+  account: string;
+}
+
+/** A console session: thirty minutes, and no refresh token, so it ends and the admin signs in again. */
+export interface ConsoleSession {
+  token: string;
+  expiresAt: string;
 }
