@@ -8,11 +8,18 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ConsoleEnrolment } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { PlatformService } from '../../core/config/platform.service';
 import { errorCode } from '../../core/http/error-codes';
 import { LanguageService } from '../../core/i18n/language.service';
 
+type Step = 'credentials' | 'enrol' | 'verify';
+
+/**
+ * The way into the console: the admin's email and password, then a code from the authenticator. On a first sign-in the
+ * authenticator is set up first, with the QR and the recovery codes shown once.
+ */
 @Component({
   selector: 'app-login',
   imports: [
@@ -32,36 +39,103 @@ import { LanguageService } from '../../core/i18n/language.service';
           {{ languages.language() === 'ar' ? 'English' : 'العربية' }}
         </button>
       </div>
-      <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <span class="shell-logo large" aria-hidden="true"><mat-icon>nightlight</mat-icon></span>
-        <h1>{{ platform.name() }}</h1>
-        <p class="muted">{{ 'login.subtitle' | translate }}</p>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'login.email' | translate }}</mat-label>
-          <input matInput type="email" formControlName="email" autocomplete="username" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'login.password' | translate }}</mat-label>
-          <input
-            matInput
-            type="password"
-            formControlName="password"
-            autocomplete="current-password"
-          />
-        </mat-form-field>
+      @if (step() === 'credentials') {
+        <form class="login-card" [formGroup]="form" (ngSubmit)="submitCredentials()" novalidate>
+          <span class="shell-logo large" aria-hidden="true"><mat-icon>nightlight</mat-icon></span>
+          <h1>{{ platform.name() }}</h1>
+          <p class="muted">{{ 'login.subtitle' | translate }}</p>
 
-        @if (error()) {
-          <p class="form-error" role="alert">{{ error() | translate }}</p>
-        }
-        <button mat-flat-button type="submit" [disabled]="busy()">
-          @if (busy()) {
-            <mat-spinner diameter="20" />
-          } @else {
-            {{ 'login.submit' | translate }}
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'login.email' | translate }}</mat-label>
+            <input matInput type="email" formControlName="email" autocomplete="username" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'login.password' | translate }}</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+            />
+          </mat-form-field>
+
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() | translate }}</p>
           }
-        </button>
-      </form>
+          <button mat-flat-button type="submit" [disabled]="busy()">
+            @if (busy()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              {{ 'login.submit' | translate }}
+            }
+          </button>
+        </form>
+      }
+
+      @if (step() === 'enrol') {
+        <div class="login-card">
+          <h1>{{ 'login.enrolTitle' | translate }}</h1>
+          <p class="muted">{{ 'login.enrolHint' | translate }}</p>
+          @if (enrolment(); as enrolment) {
+            <img
+              class="login-qr"
+              [src]="'data:image/png;base64,' + enrolment.qrPngBase64"
+              [alt]="'login.enrolQrAlt' | translate"
+            />
+            <p class="muted">{{ enrolment.account }}</p>
+            <h2>{{ 'login.recoveryCodesTitle' | translate }}</h2>
+            <p class="form-error">{{ 'login.recoveryCodesOnce' | translate }}</p>
+            <ul class="recovery-codes">
+              @for (code of enrolment.recoveryCodes; track code) {
+                <li>{{ code }}</li>
+              }
+            </ul>
+          }
+          <button mat-flat-button type="button" (click)="step.set('verify')">
+            {{ 'login.enrolDone' | translate }}
+          </button>
+        </div>
+      }
+
+      @if (step() === 'verify') {
+        <form class="login-card" [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+          <h1>{{ 'login.totpTitle' | translate }}</h1>
+          <p class="muted">{{ 'login.totpHint' | translate }}</p>
+
+          @if (useRecoveryCode()) {
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'login.recoveryCode' | translate }}</mat-label>
+              <input matInput type="text" formControlName="code" autocomplete="one-time-code" />
+            </mat-form-field>
+          } @else {
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'login.totpCode' | translate }}</mat-label>
+              <input
+                matInput
+                type="text"
+                inputmode="numeric"
+                formControlName="code"
+                autocomplete="one-time-code"
+              />
+            </mat-form-field>
+          }
+
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() | translate }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">
+            @if (busy()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              {{ 'login.submit' | translate }}
+            }
+          </button>
+          <button mat-button type="button" (click)="toggleRecoveryCode()">
+            {{ (useRecoveryCode() ? 'login.useAuthenticator' : 'login.useRecoveryCode') | translate }}
+          </button>
+        </form>
+      }
     </div>
   `,
 })
@@ -73,38 +147,95 @@ export class Login {
   protected readonly platform = inject(PlatformService);
   protected readonly languages = inject(LanguageService);
 
+  protected readonly step = signal<Step>('credentials');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly enrolment = signal<ConsoleEnrolment | null>(null);
+  protected readonly useRecoveryCode = signal(false);
+  private challengeToken = '';
+
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required]],
     password: ['', [Validators.required]],
   });
 
-  protected submit(): void {
+  protected readonly codeForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required]],
+  });
+
+  protected submitCredentials(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('errors.VALIDATION_FAILED');
       return;
     }
+
     this.busy.set(true);
     this.error.set(null);
     const { email, password } = this.form.getRawValue();
-    this.auth.login(email, password).subscribe({
+    this.auth.start(email, password).subscribe({
+      next: (challenge) => {
+        this.challengeToken = challenge.challengeToken;
+        if (challenge.nextStep !== 'enrol') {
+          this.busy.set(false);
+          this.step.set('verify');
+          return;
+        }
+
+        this.auth.enrol(challenge.challengeToken).subscribe({
+          next: (enrolment) => {
+            this.busy.set(false);
+            this.enrolment.set(enrolment);
+            this.step.set('enrol');
+          },
+          error: (e: unknown) => this.fail(e),
+        });
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  protected submitCode(): void {
+    this.codeForm.markAllAsTouched();
+    if (this.codeForm.invalid) {
+      this.error.set('errors.VALIDATION_FAILED');
+      return;
+    }
+
+    this.busy.set(true);
+    this.error.set(null);
+    const code = this.codeForm.getRawValue().code.trim();
+    const request = this.useRecoveryCode()
+      ? this.auth.verifyWithRecoveryCode(this.challengeToken, code)
+      : this.auth.verify(this.challengeToken, code);
+    request.subscribe({
       next: () => {
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         void this.router.navigateByUrl(
           returnUrl && returnUrl.startsWith('/') ? returnUrl : '/clinics',
         );
       },
-      error: (e: unknown) => {
-        this.busy.set(false);
-        const code = errorCode(e);
-        this.error.set(
-          code === 'INVALID_CREDENTIALS'
-            ? 'errors.INVALID_CREDENTIALS'
-            : `errors.${code === 'NETWORK' ? 'NETWORK' : 'UNKNOWN'}`,
-        );
-      },
+      error: (e: unknown) => this.fail(e),
     });
   }
+
+  protected toggleRecoveryCode(): void {
+    this.useRecoveryCode.update((on) => !on);
+    this.codeForm.reset({ code: '' });
+    this.error.set(null);
+  }
+
+  private fail(e: unknown): void {
+    this.busy.set(false);
+    this.error.set(LOGIN_ERRORS[errorCode(e)] ?? 'errors.UNKNOWN');
+  }
 }
+
+// What the backend can answer on this screen, said in the admin's language rather than as a code.
+const LOGIN_ERRORS: Record<string, string> = {
+  NETWORK: 'errors.NETWORK',
+  UNAUTHORIZED: 'errors.INVALID_CREDENTIALS',
+  OTP_INVALID: 'errors.OTP_INVALID',
+  RATE_LIMITED: 'errors.RATE_LIMITED',
+  VALIDATION_FAILED: 'errors.VALIDATION_FAILED',
+};

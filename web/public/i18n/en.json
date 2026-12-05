@@ -4,7 +4,8 @@
     "cancel": "Cancel",
     "next": "Next",
     "back": "Back",
-    "save": "Save changes"
+    "save": "Save changes",
+    "saved": "Saved"
   },
   "shell": {
     "console": "Super admin console",
@@ -20,7 +21,19 @@
     "subtitle": "Sign in to the {{platform}} super admin console",
     "email": "Email",
     "password": "Password",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "enrolTitle": "Set up your authenticator",
+    "enrolHint": "Scan this code with Google Authenticator, Microsoft Authenticator or 1Password, then enter the 6-digit code it shows.",
+    "enrolQrAlt": "Authenticator setup QR code",
+    "recoveryCodesTitle": "Recovery codes",
+    "recoveryCodesOnce": "Save these codes now. Each one works once and they are never shown again.",
+    "enrolDone": "I saved my codes",
+    "totpTitle": "Enter your code",
+    "totpHint": "Enter the 6-digit code from your authenticator app, or use one of your recovery codes.",
+    "totpCode": "6-digit code",
+    "recoveryCode": "Recovery code",
+    "useRecoveryCode": "Use a recovery code",
+    "useAuthenticator": "Use your authenticator app"
   },
   "status": {
     "Draft": "Draft",
@@ -61,7 +74,13 @@
     "empty": "No clinics match. Create the first one with “New clinic”.",
     "features": "Features on",
     "repos": "Repositories",
-    "created": "Created"
+    "created": "Created",
+    "activate": "Activate",
+    "suspend": "Suspend",
+    "active": "Active",
+    "suspended": "Suspended",
+    "activateToast": "Clinic activated",
+    "suspendToast": "Clinic suspended"
   },
   "wizard": {
     "title": "New clinic",
@@ -170,7 +189,18 @@
   },
   "clinic": {
     "back": "All clinics",
-    "failedBanner": "The last provisioning run failed. Open the Jobs tab for the reason, then retry; finished steps are skipped."
+    "failedBanner": "The last provisioning run failed. Open the Jobs tab for the reason, then retry; finished steps are skipped.",
+    "on": "On",
+    "off": "Off",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "useDefault": "Use default",
+    "overridden": "set for this clinic",
+    "switchesHint": "Every switch is on unless this clinic overrides it. Turn one on or off to override it for this clinic only.",
+    "deposit": "Booking deposit",
+    "depositAmount": "Deposit (EGP)",
+    "audit": "Audit trail",
+    "auditEmpty": "No changes recorded yet."
   },
   "tabs": {
     "features": "Features",
@@ -248,7 +278,9 @@
     "CLINIC_NOT_ACTIVE": "The clinic must be active (provisioned and not suspended) for this.",
     "INTERNAL_ERROR": "Something went wrong on the server. Try again.",
     "NETWORK": "The server cannot be reached.",
-    "UNKNOWN": "Something went wrong."
+    "UNKNOWN": "Something went wrong.",
+    "OTP_INVALID": "That code is not valid. Try the next code from your app.",
+    "RATE_LIMITED": "Too many attempts. Wait a minute and try again."
   },
   "password": {
     "title": "Change password",
