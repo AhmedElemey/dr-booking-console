@@ -2,16 +2,24 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { AuditEntry, Clinic, ClinicFeatures, FeatureDefinition } from '../../core/api/models';
+import {
+  AuditEntry,
+  Clinic,
+  ClinicFeatures,
+  FeatureDefinition,
+  TeamMember,
+} from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -29,10 +37,12 @@ import { localized } from '../../core/i18n/localized';
     DatePipe,
     FormsModule,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    MatSelectModule,
     RouterLink,
     TranslatePipe,
   ],
@@ -83,6 +93,55 @@ import { localized } from '../../core/i18n/localized';
     }
 
     <section class="clinic-card">
+      <h2>{{ 'clinic.teamTitle' | translate }}</h2>
+      <p class="muted">{{ 'clinic.teamHint' | translate }}</p>
+      <div class="member-form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberPhone' | translate }}</mat-label>
+          <input matInput dir="ltr" [(ngModel)]="member.phone" name="memberPhone" placeholder="+201000000000" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberName' | translate }}</mat-label>
+          <input matInput [(ngModel)]="member.fullName" name="memberName" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'clinic.memberRole' | translate }}</mat-label>
+          <mat-select [(ngModel)]="member.role" name="memberRole">
+            <mat-option value="ClinicStaff">{{ 'clinic.roleStaff' | translate }}</mat-option>
+            <mat-option value="Doctor">{{ 'clinic.roleDoctor' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (member.role === 'Doctor') {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.doctorNameAr' | translate }}</mat-label>
+            <input matInput dir="rtl" [(ngModel)]="member.nameAr" name="memberNameAr" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.doctorNameEn' | translate }}</mat-label>
+            <input matInput dir="ltr" [(ngModel)]="member.nameEn" name="memberNameEn" />
+          </mat-form-field>
+        } @else {
+          <mat-checkbox [(ngModel)]="member.isAdmin" name="memberIsAdmin">
+            {{ 'clinic.memberIsAdmin' | translate }}
+          </mat-checkbox>
+        }
+      </div>
+      <button mat-flat-button type="button" [disabled]="adding() || !memberComplete()" (click)="addMember()">
+        {{ 'clinic.addMember' | translate }}
+      </button>
+      @if (added().length > 0) {
+        <ul class="member-list">
+          @for (person of added(); track person.id) {
+            <li>
+              <strong>{{ person.fullName || person.phone }}</strong>
+              <span class="muted">{{ person.phone }} · {{ roleLabel(person) | translate }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="clinic-card">
       <h2>{{ 'clinic.audit' | translate }}</h2>
       @if (audit().length === 0) {
         <p class="muted">{{ 'clinic.auditEmpty' | translate }}</p>
@@ -111,6 +170,11 @@ export class ClinicPage {
   protected readonly features = signal<ClinicFeatures | null>(null);
   protected readonly audit = signal<AuditEntry[]>([]);
   protected readonly loading = signal(true);
+
+  /** The person being added to this clinic, and the ones added since the page opened. */
+  protected member = emptyMember();
+  protected readonly adding = signal(false);
+  protected readonly added = signal<TeamMember[]>([]);
 
   protected readonly groups = computed(() => {
     const groups = new Map<string, FeatureDefinition[]>();
@@ -147,6 +211,46 @@ export class ClinicPage {
     await this.save({ features: { [key]: value } });
   }
 
+  protected roleLabel(person: TeamMember): string {
+    return person.role === 'Doctor' ? 'clinic.roleDoctor' : 'clinic.roleStaff';
+  }
+
+  /** The API refuses a member without a phone, a name and a role; a doctor also needs both profile names. */
+  protected memberComplete(): boolean {
+    const m = this.member;
+    const base = m.phone.trim().length > 0 && m.fullName.trim().length > 0;
+    return m.role === 'Doctor'
+      ? base && m.nameAr.trim().length > 0 && m.nameEn.trim().length > 0
+      : base;
+  }
+
+  protected async addMember(): Promise<void> {
+    if (this.adding() || !this.memberComplete()) return;
+    this.adding.set(true);
+    const m = this.member;
+    try {
+      const created = await firstValueFrom(
+        this.api.addTeamMember(this.id(), {
+          phone: m.phone.trim(),
+          fullName: m.fullName.trim(),
+          role: m.role,
+          nameAr: m.role === 'Doctor' ? m.nameAr.trim() : null,
+          nameEn: m.role === 'Doctor' ? m.nameEn.trim() : null,
+          specialtyId: null,
+          isAdmin: m.role === 'ClinicStaff' ? m.isAdmin : null,
+        }),
+      );
+      this.added.update((list) => [created, ...list]);
+      this.member = emptyMember();
+      this.toast.success('clinic.memberAdded');
+    } catch (error) {
+      // PHONE_IN_USE and the validation messages name the problem; the toast shows it.
+      this.toast.error(error);
+    } finally {
+      this.adding.set(false);
+    }
+  }
+
   private async save(update: Parameters<ConsoleApi['updateFeatures']>[1]): Promise<void> {
     try {
       const updated = await firstValueFrom(this.api.updateFeatures(this.id(), update));
@@ -177,4 +281,15 @@ export class ClinicPage {
       this.loading.set(false);
     }
   }
+}
+
+function emptyMember(): {
+  phone: string;
+  fullName: string;
+  role: 'ClinicStaff' | 'Doctor';
+  nameAr: string;
+  nameEn: string;
+  isAdmin: boolean;
+} {
+  return { phone: '', fullName: '', role: 'ClinicStaff', nameAr: '', nameEn: '', isAdmin: false };
 }

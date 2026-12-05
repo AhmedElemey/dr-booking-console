@@ -58,6 +58,30 @@ export interface ClinicDraft {
   longitude: number | null;
 }
 
+/** A person being given a place in a clinic: a staff account, or a doctor with an unpublished profile. */
+export interface TeamMemberDraft {
+  phone: string;
+  fullName: string;
+  role: 'ClinicStaff' | 'Doctor';
+  /** Doctors only: the profile's name in each language. */
+  nameAr?: string | null;
+  nameEn?: string | null;
+  specialtyId?: string | null;
+  /** Clinic staff only: whether this account may correct a closed visit. */
+  isAdmin?: boolean | null;
+}
+
+export interface TeamMember {
+  id: string;
+  phone: string;
+  fullName: string | null;
+  role: 'ClinicStaff' | 'Doctor';
+  isActive: boolean;
+  clinicId: string | null;
+  doctorId: string | null;
+  isAdmin: boolean | null;
+}
+
 /** One switch, as the clinic has it now and whether that is an override or the platform default. */
 export interface FeatureValue {
   effective: boolean;

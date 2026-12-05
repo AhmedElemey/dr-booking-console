@@ -15,6 +15,8 @@ import {
   FeatureUpdate,
   Page,
   Platform,
+  TeamMember,
+  TeamMemberDraft,
 } from './models';
 
 /**
@@ -75,6 +77,14 @@ export class ConsoleApi {
 
   activate(id: string): Observable<Clinic> {
     return this.http.post<Clinic>(apiUrl(`/console/clinics/${id}/activate`), {});
+  }
+
+  /**
+   * Give a person a place in a clinic. The admin surface answers to the console's own scheme, which is what the console
+   * signs in with, so this is the same door the rest of this page uses.
+   */
+  addTeamMember(clinicId: string, member: TeamMemberDraft): Observable<TeamMember> {
+    return this.http.post<TeamMember>(apiUrl(`/admin/clinics/${clinicId}/users`), member);
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {

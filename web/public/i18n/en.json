@@ -214,7 +214,19 @@
     "deposit": "Booking deposit",
     "depositAmount": "Deposit (EGP)",
     "audit": "Audit trail",
-    "auditEmpty": "No changes recorded yet."
+    "auditEmpty": "No changes recorded yet.",
+    "teamTitle": "Team",
+    "teamHint": "Give a person a place in this clinic: a staff account, or a doctor whose profile starts unpublished.",
+    "memberPhone": "Mobile number",
+    "memberName": "Full name",
+    "memberRole": "Role",
+    "memberIsAdmin": "Clinic admin (may correct a closed visit)",
+    "doctorNameAr": "Doctor name in Arabic",
+    "doctorNameEn": "Doctor name in English",
+    "addMember": "Add to the clinic",
+    "memberAdded": "Added to the clinic",
+    "roleStaff": "Clinic staff",
+    "roleDoctor": "Doctor"
   },
   "tabs": {
     "features": "Features",
