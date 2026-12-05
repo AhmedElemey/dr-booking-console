@@ -30,3 +30,15 @@ Outside Development, the published default seeded administrator password and con
 ### Forwarding on Render
 
 The required forwarding settings (trusted proxies, Cloudflare ranges, ForwardLimit=3) now live in [DEPLOYMENT.md](DEPLOYMENT.md). Apply them to every Render service, test included.
+
+## What the container serves now
+
+The image is web files and nothing else. It no longer builds or runs the old `Console.Api`: the site talks to the
+backend's console API on its own domain, and the container proxies `/api/*` there (`deploy/default.conf.template`).
+`BACKEND_URL` decides where that is and is read at container start, so the same image serves any environment:
+
+```
+BACKEND_URL=https://moonlight-backend-test.onrender.com
+```
+
+The old API's database is untouched and stays as a backup. Removing the `api/` project is a later change.
