@@ -33,12 +33,30 @@ The required forwarding settings (trusted proxies, Cloudflare ranges, ForwardLim
 
 ## What the container serves now
 
-The image is web files and nothing else. It no longer builds or runs the old `Console.Api`: the site talks to the
-backend's console API on its own domain, and the container proxies `/api/*` there (`deploy/default.conf.template`).
-`BACKEND_URL` decides where that is and is read at container start, so the same image serves any environment:
+The image is web files and nothing else. It no longer builds or runs the old `Console.Api`, and it no longer proxies
+anything: the site calls the backend's console API directly, from its own origin (`deploy/default.conf`).
+
+Two environment values decide where that call goes and must be set on the Render service, never in the repo:
 
 ```
-BACKEND_URL=https://moonlight-backend-test.onrender.com
+BACKEND_URL=https://moonlight-backend-test.onrender.com   # where the browser sends API calls
+PORT=8080                                                 # the port the container listens on
 ```
+
+`BACKEND_URL` is read at container start and written into `/config.js`, which the page loads before the app; the
+Content-Security-Policy written at the same time allows that one origin and nothing else. One image therefore serves
+any environment, and a restart with a new value is enough.
+
+Because the browser calls the backend across origins, the backend has to allow this site's origin and no other:
+
+```
+Cors__AllowedOrigins__0=https://<console site origin>
+```
+
+Do not put a wildcard there: the console API sends credentials and the backend refuses `*` with credentials anyway.
+
+Calling the backend directly is deliberate. A proxy in this container would reach the backend from a Render IP, so
+every visitor would look like one client, and the backend's per-IP limit on the sign-in endpoints would become a single
+shared counter: anyone loading the sign-in page could lock the administrator out for an hour.
 
 The old API's database is untouched and stays as a backup. Removing the `api/` project is a later change.
