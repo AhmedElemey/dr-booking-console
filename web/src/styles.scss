@@ -1049,6 +1049,81 @@ mat-icon {
   background: #7f1d1d !important;
 }
 
+// ---- one clinic: the switches, the team form and the audit trail stack instead of the list card's columns ----
+.clinic-card.stack {
+  display: block;
+}
+.clinic-card.stack > h2 {
+  margin-block: 0 4px;
+  font-size: 15px;
+}
+.feature-group {
+  h2 {
+    margin-block: 0 8px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  & + .feature-group {
+    margin-block-start: 18px;
+  }
+}
+.feature-text {
+  flex: 1 1 160px;
+  min-inline-size: 0;
+}
+.feature-text small.status-chip {
+  flex-basis: auto;
+}
+.feature-row .actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.status-chip {
+  display: inline-flex;
+  inline-size: fit-content;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #14663a;
+  font-size: 12px;
+  font-weight: 600;
+  &.off {
+    background: #f3f3f7;
+    color: #5a5a68;
+  }
+}
+.member-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-block: 8px 12px;
+  mat-form-field {
+    min-inline-size: 190px;
+  }
+}
+.member-list,
+.audit-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+}
+
 @media (max-width: 900px) {
   .brand-step,
   .review-grid,

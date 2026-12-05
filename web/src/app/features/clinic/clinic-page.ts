@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -59,40 +59,44 @@ import { localized } from '../../core/i18n/localized';
       <mat-progress-bar mode="indeterminate" />
     }
 
-    @if (features(); as current) {
-      @for (group of groups(); track group.name) {
-        <section class="clinic-card">
-          <h2>{{ ('groups.' + group.name) | translate }}</h2>
-          @for (feature of group.features; track feature.key) {
-            <div class="feature-row">
-              <div>
-                <strong>{{ featureName(feature) }}</strong>
-                <p class="muted">{{ featureDescription(feature) }}</p>
-                <span class="status-chip" [class.off]="!valueOf(feature.key).effective">
-                  {{ (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate }}
-                  @if (valueOf(feature.key).hasOverride) {
-                    · {{ 'clinic.overridden' | translate }}
-                  }
-                </span>
-              </div>
-              <div class="actions">
-                <button mat-button type="button" (click)="setOverride(feature.key, true)">
-                  {{ 'clinic.enable' | translate }}
-                </button>
-                <button mat-button type="button" (click)="setOverride(feature.key, false)">
-                  {{ 'clinic.disable' | translate }}
-                </button>
-                <button mat-button type="button" (click)="setOverride(feature.key, null)">
-                  {{ 'clinic.useDefault' | translate }}
-                </button>
-              </div>
+    @if (groups().length > 0) {
+      <section class="clinic-card stack">
+        @for (group of groups(); track group.name) {
+          <div class="feature-group">
+            <h2>{{ ('groups.' + group.name) | translate }}</h2>
+            <div class="feature-list">
+              @for (feature of group.features; track feature.key) {
+                <div class="feature-row">
+                  <div class="feature-text">
+                    <strong>{{ featureName(feature) }}</strong>
+                    <small>{{ featureDescription(feature) }}</small>
+                    <small class="status-chip" [class.off]="!valueOf(feature.key).effective">
+                      {{ (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate }}
+                      @if (valueOf(feature.key).hasOverride) {
+                        · {{ 'clinic.overridden' | translate }}
+                      }
+                    </small>
+                  </div>
+                  <div class="actions">
+                    <button mat-button type="button" (click)="setOverride(feature.key, true)">
+                      {{ 'clinic.enable' | translate }}
+                    </button>
+                    <button mat-button type="button" (click)="setOverride(feature.key, false)">
+                      {{ 'clinic.disable' | translate }}
+                    </button>
+                    <button mat-button type="button" (click)="setOverride(feature.key, null)">
+                      {{ 'clinic.useDefault' | translate }}
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
-          }
-        </section>
-      }
+          </div>
+        }
+      </section>
     }
 
-    <section class="clinic-card">
+    <section class="clinic-card stack">
       <h2>{{ 'clinic.teamTitle' | translate }}</h2>
       <p class="muted">{{ 'clinic.teamHint' | translate }}</p>
       <div class="member-form">
@@ -141,7 +145,7 @@ import { localized } from '../../core/i18n/localized';
       }
     </section>
 
-    <section class="clinic-card">
+    <section class="clinic-card stack">
       <h2>{{ 'clinic.audit' | translate }}</h2>
       @if (audit().length === 0) {
         <p class="muted">{{ 'clinic.auditEmpty' | translate }}</p>
@@ -188,7 +192,12 @@ export class ClinicPage {
   });
 
   constructor() {
-    void this.load();
+    // The id is an input, so it is not there when the component is constructed. Reading it inside an effect waits for
+    // the router to set it, which is what makes the switches load at all.
+    effect(() => {
+      const id = this.id();
+      if (id) void this.load(id);
+    });
   }
 
   protected name(clinic: Clinic): string {
@@ -262,23 +271,32 @@ export class ClinicPage {
     }
   }
 
-  private async load(): Promise<void> {
+  private async load(id: string): Promise<void> {
     this.loading.set(true);
     try {
-      const [catalog, features, audit, clinics] = await Promise.all([
+      // The catalog and this clinic's switches are what the page is for: without them there is nothing to show.
+      const [catalog, features] = await Promise.all([
         firstValueFrom(this.api.catalog()),
-        firstValueFrom(this.api.features(this.id())),
-        firstValueFrom(this.api.audit(this.id(), 1)),
-        firstValueFrom(this.api.clinics(1, 100)),
+        firstValueFrom(this.api.features(id)),
       ]);
       this.catalog.set(catalog);
       this.features.set(features);
-      this.audit.set(audit.items);
-      this.clinic.set(clinics.items.find((c) => c.id === this.id()) ?? null);
     } catch (error) {
       this.toast.error(error);
     } finally {
       this.loading.set(false);
+    }
+
+    // The audit trail and the clinic's own row are secondary: one of them failing must not blank the switches.
+    const [audit, clinics] = await Promise.allSettled([
+      firstValueFrom(this.api.audit(id, 1)),
+      firstValueFrom(this.api.clinics(1, 100)),
+    ]);
+    if (audit.status === 'fulfilled') {
+      this.audit.set(audit.value.items);
+    }
+    if (clinics.status === 'fulfilled') {
+      this.clinic.set(clinics.value.items.find((c) => c.id === id) ?? null);
     }
   }
 }
