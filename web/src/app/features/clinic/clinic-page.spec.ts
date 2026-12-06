@@ -275,6 +275,7 @@ describe('ClinicPage', () => {
       roleChanged: () => Promise<void>;
       memberComplete: () => boolean;
       addMember: () => Promise<void>;
+      specialtiesFailed: () => boolean;
     }
 
     async function pickDoctor(): Promise<Form> {
@@ -333,6 +334,32 @@ describe('ClinicPage', () => {
       expect(post.request.body.specialtyId).toBeNull();
       post.flush({ id: 'u2', phone: '+201000000778', fullName: 'Nour', role: 'ClinicStaff' });
       await adding;
+    });
+    it('says so when the list cannot be loaded, and asks again next time', async () => {
+      await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000779';
+      form.member.fullName = 'Dr Hana';
+      form.member.role = 'Doctor';
+      form.member.nameAr = 'هنا';
+      form.member.nameEn = 'Hana';
+
+      const first = form.roleChanged();
+      http.expectOne((r) => r.url.endsWith('/specialties')).error(new ProgressEvent('error'));
+      await first;
+      expect(form.specialtiesFailed()).toBe(true);
+      // No list, no choice, no submit.
+      expect(form.memberComplete()).toBe(false);
+
+      // Choosing the role again asks once more, and a list that arrives clears the hint.
+      const second = form.roleChanged();
+      http
+        .expectOne((r) => r.url.endsWith('/specialties'))
+        .flush([{ id: 'sp-1', name: 'General' }]);
+      await second;
+      expect(form.specialtiesFailed()).toBe(false);
+      form.member.specialtyId = 'sp-1';
+      expect(form.memberComplete()).toBe(true);
     });
   });
 });
