@@ -225,4 +225,33 @@ describe('ClinicPage', () => {
     expect(rows[2].textContent).toContain('Console password changed');
     expect(rows[2].querySelector('.audit-change')).toBeNull();
   });
+
+  // A row the page cannot fully read must not break the list: an unknown key is shown as written, and details that
+  // carry no before/after get no change line.
+  it('shows a key the catalog no longer lists, and copes with details it cannot read', async () => {
+    const page = await open([
+      {
+        id: 'b1',
+        at: '2026-12-06T13:00:00Z',
+        actor: 'admin@console.test',
+        action: 'feature.changed',
+        clinicId: CLINIC_ID,
+        details: { key: 'removedKey', from: false, to: true },
+      },
+      {
+        id: 'b2',
+        at: '2026-12-06T13:05:00Z',
+        actor: 'admin@console.test',
+        action: 'feature.changed',
+        clinicId: CLINIC_ID,
+        details: 'not-an-object',
+      },
+    ]);
+
+    const rows = Array.from(page.querySelectorAll('.audit-list li'));
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('removedKey');
+    expect(rows[0].textContent).toContain('Off → On');
+    expect(rows[1].querySelector('.audit-change')).toBeNull();
+  });
 });
