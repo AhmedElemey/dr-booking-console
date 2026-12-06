@@ -82,7 +82,7 @@ describe('ClinicPage', () => {
   });
 
   /** Opens the page for CLINIC_ID and answers the four calls it makes. */
-  async function open(): Promise<HTMLElement> {
+  async function open(auditItems: unknown[] = []): Promise<HTMLElement> {
     fixture.componentRef.setInput('id', CLINIC_ID);
     fixture.detectChanges();
     await tick();
@@ -92,7 +92,9 @@ describe('ClinicPage', () => {
     http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
     await tick();
 
-    http.expectOne((r) => r.url.includes('/console/audit')).flush(emptyPage);
+    http
+      .expectOne((r) => r.url.includes('/console/audit'))
+      .flush({ ...emptyPage, items: auditItems, totalCount: auditItems.length });
     http
       .expectOne((r) => r.url.endsWith('/console/clinics') && r.params.get('page') === '1')
       .flush({
@@ -178,5 +180,49 @@ describe('ClinicPage', () => {
       (r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`) && r.method === 'PUT',
     );
     expect(page.textContent).toContain('Online payments');
+  });
+
+  // The trail named the action code and the admin's email and nothing else: the key and the change it made were
+  // sitting in the row's details all along.
+  it('shows the key and the before and after of a switch change', async () => {
+    const page = await open([
+      {
+        id: 'a1',
+        at: '2026-12-06T12:00:00Z',
+        actor: 'admin@console.test',
+        action: 'feature.changed',
+        clinicId: CLINIC_ID,
+        details: { key: 'teamManagement', from: null, to: true },
+      },
+      {
+        id: 'a2',
+        at: '2026-12-06T12:05:00Z',
+        actor: 'admin@console.test',
+        action: 'feature.changed',
+        clinicId: CLINIC_ID,
+        details: { key: 'reports', from: true, to: false },
+      },
+      {
+        id: 'a3',
+        at: '2026-12-06T12:10:00Z',
+        actor: 'admin@console.test',
+        action: 'admin.password.changed',
+        clinicId: null,
+        details: { userId: 'u1' },
+      },
+    ]);
+
+    const rows = Array.from(page.querySelectorAll('.audit-list li'));
+    expect(rows.length).toBe(3);
+
+    // The catalog names the key.
+    expect(rows[0].textContent).toContain('Team management');
+    expect(rows[0].textContent).toContain('Default → On');
+    expect(rows[1].textContent).toContain('Reports');
+    expect(rows[1].textContent).toContain('On → Off');
+
+    // The action reads as words, and a row with no before/after shows none.
+    expect(rows[2].textContent).toContain('Console password changed');
+    expect(rows[2].querySelector('.audit-change')).toBeNull();
   });
 });

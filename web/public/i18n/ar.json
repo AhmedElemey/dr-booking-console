@@ -211,6 +211,7 @@
     "disable": "إيقاف",
     "useDefault": "استخدام الافتراضي",
     "overridden": "مضبوطة لهذه العيادة",
+    "defaultValue": "الافتراضي",
     "switchesHint": "كل الميزات مفعّلة ما لم تتجاوزها هذه العيادة. شغّل ميزة أو أوقفها لتغييرها لهذه العيادة فقط.",
     "deposit": "عربون الحجز",
     "depositAmount": "العربون (جنيه)",
@@ -270,7 +271,13 @@
       "provision.dry-run.succeeded": "نجحت التجربة",
       "provision.dry-run.failed": "فشلت التجربة",
       "config.sync.requested": "طلب مزامنة الإعدادات",
-      "api-key.rotated": "تغيير مفتاح API"
+      "api-key.rotated": "تغيير مفتاح API",
+      "clinic.member.added": "إضافة شخص إلى العيادة",
+      "clinic.member.removed": "إزالة شخص من العيادة",
+      "clinic.admin.changed": "تغيير مدير العيادة",
+      "user.activated": "إعادة تفعيل حساب",
+      "user.deactivated": "تعطيل حساب",
+      "admin.password.changed": "تغيير كلمة مرور اللوحة"
     }
   },
   "admins": {
