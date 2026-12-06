@@ -225,6 +225,8 @@
     "memberIsAdmin": "Clinic admin (may correct a closed visit)",
     "doctorNameAr": "Doctor name in Arabic",
     "doctorNameEn": "Doctor name in English",
+    "doctorSpecialty": "Specialty",
+    "specialtiesFailed": "Could not load the specialties. Pick the role again to retry.",
     "addMember": "Add to the clinic",
     "memberAdded": "Added to the clinic",
     "roleStaff": "Clinic staff",

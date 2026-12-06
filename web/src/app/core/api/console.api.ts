@@ -15,6 +15,7 @@ import {
   FeatureUpdate,
   Page,
   Platform,
+  Specialty,
   TeamMember,
   TeamMemberDraft,
 } from './models';
@@ -38,16 +39,24 @@ export class ConsoleApi {
 
   /** First sign-in only: the QR to scan and the recovery codes, which are shown once. */
   enrol(challengeToken: string): Observable<ConsoleEnrolment> {
-    return this.http.post<ConsoleEnrolment>(apiUrl('/console/session/totp/enrol'), { challengeToken });
+    return this.http.post<ConsoleEnrolment>(apiUrl('/console/session/totp/enrol'), {
+      challengeToken,
+    });
   }
 
   /** The second step: a code from the authenticator, or a recovery code, answered with the session. */
   verify(challengeToken: string, code: string): Observable<ConsoleSession> {
-    return this.http.post<ConsoleSession>(apiUrl('/console/session/totp'), { challengeToken, code });
+    return this.http.post<ConsoleSession>(apiUrl('/console/session/totp'), {
+      challengeToken,
+      code,
+    });
   }
 
   verifyWithRecoveryCode(challengeToken: string, recoveryCode: string): Observable<ConsoleSession> {
-    return this.http.post<ConsoleSession>(apiUrl('/console/session/totp'), { challengeToken, recoveryCode });
+    return this.http.post<ConsoleSession>(apiUrl('/console/session/totp'), {
+      challengeToken,
+      recoveryCode,
+    });
   }
 
   catalog(): Observable<FeatureDefinition[]> {
@@ -85,6 +94,11 @@ export class ConsoleApi {
    */
   addTeamMember(clinicId: string, member: TeamMemberDraft): Observable<TeamMember> {
     return this.http.post<TeamMember>(apiUrl(`/admin/clinics/${clinicId}/users`), member);
+  }
+
+  /** The real specialty list a doctor must belong to. The API answers it in the language of the request. */
+  specialties(): Observable<Specialty[]> {
+    return this.http.get<Specialty[]>(apiUrl('/specialties'));
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {

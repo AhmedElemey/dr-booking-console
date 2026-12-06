@@ -58,6 +58,12 @@ export interface ClinicDraft {
   longitude: number | null;
 }
 
+/** One specialty from the platform's list; the name comes back in the language asked for. */
+export interface Specialty {
+  id: string;
+  name: string;
+}
+
 /** A person being given a place in a clinic: a staff account, or a doctor with an unpublished profile. */
 export interface TeamMemberDraft {
   phone: string;
