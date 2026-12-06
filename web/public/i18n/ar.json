@@ -227,7 +227,9 @@
     "addMember": "إضافة إلى العيادة",
     "memberAdded": "تمت الإضافة إلى العيادة",
     "roleStaff": "موظف عيادة",
-    "roleDoctor": "طبيب"
+    "roleDoctor": "طبيب",
+    "platform": "المنصة",
+    "platformHint": "مضبوط للمنصة كلها، مش للعيادة دي."
   },
   "tabs": {
     "features": "الميزات",

@@ -86,6 +86,8 @@ export interface TeamMember {
 export interface FeatureValue {
   effective: boolean;
   hasOverride: boolean;
+  /** A platform key answers for the whole deployment: the API refuses an override, so the page shows it read-only. */
+  platform: boolean;
 }
 
 export interface ClinicFeatures {

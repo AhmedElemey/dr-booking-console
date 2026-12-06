@@ -28,14 +28,25 @@ const catalog = [
     available: true,
     defaultEnabled: true,
   },
+  {
+    key: 'onlinePayments',
+    nameAr: 'الدفع الإلكتروني',
+    nameEn: 'Online payments',
+    descriptionAr: 'دفع رسوم الكشف',
+    descriptionEn: 'Collect consultation fees online',
+    group: 'Payments',
+    available: true,
+    defaultEnabled: false,
+  },
 ];
 
 const features = {
   clinicId: CLINIC_ID,
   depositAmountEgp: null,
   features: {
-    teamManagement: { effective: false, hasOverride: false },
-    reports: { effective: true, hasOverride: false },
+    teamManagement: { effective: false, hasOverride: false, platform: false },
+    reports: { effective: true, hasOverride: false, platform: false },
+    onlinePayments: { effective: false, hasOverride: false, platform: true },
   },
 };
 
@@ -106,7 +117,7 @@ describe('ClinicPage', () => {
     // The group headings are the catalog's own names, translated.
     expect(text).toContain('Organisation');
     expect(text).toContain('Insight');
-    expect(page.querySelectorAll('.feature-row').length).toBe(2);
+    expect(page.querySelectorAll('.feature-row').length).toBe(3);
   });
 
   it('sends the override for one key and reloads the audit', async () => {
@@ -137,5 +148,35 @@ describe('ClinicPage', () => {
     fixture.detectChanges();
 
     expect(page.textContent).toContain('set for this clinic');
+  });
+
+  // Seven keys answer for the whole deployment and the API refuses an override for them: a switch there is a lie.
+  it('shows a platform key read-only, with the marker and no switches', async () => {
+    const page = await open();
+
+    const row = Array.from(page.querySelectorAll('.feature-row')).find((r) =>
+      (r.textContent ?? '').includes('Online payments'),
+    ) as HTMLElement;
+    expect(row).toBeTruthy();
+
+    expect(row.querySelectorAll('button').length).toBe(0);
+    expect(row.querySelector('.platform-chip')?.textContent).toContain('Platform');
+    expect(row.textContent).toContain('Set for the whole platform');
+  });
+
+  it('never sends a platform key, even if something calls the switch', async () => {
+    const page = await open();
+
+    const page_ = fixture.componentInstance as unknown as {
+      setOverride: (key: string, value: boolean | null) => Promise<void>;
+    };
+    await page_.setOverride('onlinePayments', true);
+    fixture.detectChanges();
+
+    // No PUT at all: the request the API would refuse is never made.
+    http.expectNone(
+      (r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`) && r.method === 'PUT',
+    );
+    expect(page.textContent).toContain('Online payments');
   });
 });
