@@ -96,9 +96,11 @@ export class ConsoleApi {
     return this.http.post<TeamMember>(apiUrl(`/admin/clinics/${clinicId}/users`), member);
   }
 
-  /** The real specialty list a doctor must belong to. The API answers it in the language of the request. */
-  specialties(): Observable<Specialty[]> {
-    return this.http.get<Specialty[]>(apiUrl('/specialties'));
+  /** The real specialty list a doctor must belong to, named in the language the page is showing. */
+  specialties(language: 'ar' | 'en'): Observable<Specialty[]> {
+    return this.http.get<Specialty[]>(apiUrl('/specialties'), {
+      headers: { 'Accept-Language': language },
+    });
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {

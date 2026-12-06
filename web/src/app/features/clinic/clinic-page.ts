@@ -300,7 +300,7 @@ export class ClinicPage {
   protected async roleChanged(): Promise<void> {
     if (this.member.role !== 'Doctor' || this.specialties().length > 0) return;
     try {
-      this.specialties.set(await firstValueFrom(this.api.specialties()));
+      this.specialties.set(await firstValueFrom(this.api.specialties(this.languages.language())));
       this.specialtiesFailed.set(false);
     } catch {
       this.specialtiesFailed.set(true);

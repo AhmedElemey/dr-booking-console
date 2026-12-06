@@ -286,7 +286,10 @@ describe('ClinicPage', () => {
       form.member.nameAr = 'سلمى';
       form.member.nameEn = 'Salma';
       const loading = form.roleChanged();
-      http.expectOne((r) => r.url.endsWith('/specialties')).flush(specialties);
+      const request = http.expectOne((r) => r.url.endsWith('/specialties'));
+      // The names come back in the language the page is showing: the API answers Arabic unless told otherwise.
+      expect(request.request.headers.get('Accept-Language')).toBe('en');
+      request.flush(specialties);
       await loading;
       return form;
     }
