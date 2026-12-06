@@ -76,17 +76,25 @@ import { localized } from '../../core/i18n/localized';
                         · {{ 'clinic.overridden' | translate }}
                       }
                     </small>
+                    @if (valueOf(feature.key).platform) {
+                      <small class="muted">{{ 'clinic.platformHint' | translate }}</small>
+                    }
                   </div>
                   <div class="actions">
-                    <button mat-button type="button" (click)="setOverride(feature.key, true)">
-                      {{ 'clinic.enable' | translate }}
-                    </button>
-                    <button mat-button type="button" (click)="setOverride(feature.key, false)">
-                      {{ 'clinic.disable' | translate }}
-                    </button>
-                    <button mat-button type="button" (click)="setOverride(feature.key, null)">
-                      {{ 'clinic.useDefault' | translate }}
-                    </button>
+                    @if (valueOf(feature.key).platform) {
+                      <!-- A platform key is one answer for every clinic: a switch here would be refused. -->
+                      <small class="status-chip platform-chip">{{ 'clinic.platform' | translate }}</small>
+                    } @else {
+                      <button mat-button type="button" (click)="setOverride(feature.key, true)">
+                        {{ 'clinic.enable' | translate }}
+                      </button>
+                      <button mat-button type="button" (click)="setOverride(feature.key, false)">
+                        {{ 'clinic.disable' | translate }}
+                      </button>
+                      <button mat-button type="button" (click)="setOverride(feature.key, null)">
+                        {{ 'clinic.useDefault' | translate }}
+                      </button>
+                    }
                   </div>
                 </div>
               }
@@ -212,11 +220,13 @@ export class ClinicPage {
     return localized(this.languages.language(), feature.descriptionAr, feature.descriptionEn);
   }
 
-  protected valueOf(key: string): { effective: boolean; hasOverride: boolean } {
-    return this.features()?.features[key] ?? { effective: false, hasOverride: false };
+  protected valueOf(key: string): { effective: boolean; hasOverride: boolean; platform: boolean } {
+    return this.features()?.features[key] ?? { effective: false, hasOverride: false, platform: false };
   }
 
   protected async setOverride(key: string, value: boolean | null): Promise<void> {
+    // The page never offers a switch for a platform key, and this keeps a stray call from asking for one.
+    if (this.valueOf(key).platform) return;
     await this.save({ features: { [key]: value } });
   }
 

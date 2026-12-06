@@ -227,7 +227,9 @@
     "addMember": "Add to the clinic",
     "memberAdded": "Added to the clinic",
     "roleStaff": "Clinic staff",
-    "roleDoctor": "Doctor"
+    "roleDoctor": "Doctor",
+    "platform": "Platform",
+    "platformHint": "Set for the whole platform, not for this clinic."
   },
   "tabs": {
     "features": "Features",
