@@ -49,7 +49,9 @@ import { localized } from '../../core/i18n/localized';
   template: `
     <div class="page-head">
       <div>
-        <a mat-button routerLink="/clinics"><mat-icon>arrow_back</mat-icon>{{ 'common.back' | translate }}</a>
+        <a mat-button routerLink="/clinics"
+          ><mat-icon>arrow_back</mat-icon>{{ 'common.back' | translate }}</a
+        >
         <h1>{{ clinic() ? name(clinic()!) : ('clinics.features' | translate) }}</h1>
         <p class="muted">{{ 'clinic.switchesHint' | translate }}</p>
       </div>
@@ -63,7 +65,7 @@ import { localized } from '../../core/i18n/localized';
       <section class="clinic-card stack">
         @for (group of groups(); track group.name) {
           <div class="feature-group">
-            <h2>{{ ('groups.' + group.name) | translate }}</h2>
+            <h2>{{ 'groups.' + group.name | translate }}</h2>
             <div class="feature-list">
               @for (feature of group.features; track feature.key) {
                 <div class="feature-row">
@@ -71,7 +73,9 @@ import { localized } from '../../core/i18n/localized';
                     <strong>{{ featureName(feature) }}</strong>
                     <small>{{ featureDescription(feature) }}</small>
                     <small class="status-chip" [class.off]="!valueOf(feature.key).effective">
-                      {{ (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate }}
+                      {{
+                        (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate
+                      }}
                       @if (valueOf(feature.key).hasOverride) {
                         · {{ 'clinic.overridden' | translate }}
                       }
@@ -83,7 +87,9 @@ import { localized } from '../../core/i18n/localized';
                   <div class="actions">
                     @if (valueOf(feature.key).platform) {
                       <!-- A platform key is one answer for every clinic: a switch here would be refused. -->
-                      <small class="status-chip platform-chip">{{ 'clinic.platform' | translate }}</small>
+                      <small class="status-chip platform-chip">{{
+                        'clinic.platform' | translate
+                      }}</small>
                     } @else {
                       <button mat-button type="button" (click)="setOverride(feature.key, true)">
                         {{ 'clinic.enable' | translate }}
@@ -110,7 +116,13 @@ import { localized } from '../../core/i18n/localized';
       <div class="member-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'clinic.memberPhone' | translate }}</mat-label>
-          <input matInput dir="ltr" [(ngModel)]="member.phone" name="memberPhone" placeholder="+201000000000" />
+          <input
+            matInput
+            dir="ltr"
+            [(ngModel)]="member.phone"
+            name="memberPhone"
+            placeholder="+201000000000"
+          />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'clinic.memberName' | translate }}</mat-label>
@@ -138,7 +150,12 @@ import { localized } from '../../core/i18n/localized';
           </mat-checkbox>
         }
       </div>
-      <button mat-flat-button type="button" [disabled]="adding() || !memberComplete()" (click)="addMember()">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="adding() || !memberComplete()"
+        (click)="addMember()"
+      >
         {{ 'clinic.addMember' | translate }}
       </button>
       @if (added().length > 0) {
@@ -162,7 +179,15 @@ import { localized } from '../../core/i18n/localized';
         @for (entry of audit(); track entry.id) {
           <li>
             <span class="muted">{{ entry.at | date: 'short' }}</span>
-            <strong>{{ entry.action }}</strong>
+            <strong>{{ 'audit.actions.' + entry.action | translate }}</strong>
+            @if (changeOf(entry); as change) {
+              @if (change.key) {
+                <span class="audit-key">{{ keyName(change.key) }}</span>
+              }
+              <span class="audit-change"
+                >{{ change.from | translate }} → {{ change.to | translate }}</span
+              >
+            }
             <span class="muted">{{ entry.actor }}</span>
           </li>
         }
@@ -220,8 +245,31 @@ export class ClinicPage {
     return localized(this.languages.language(), feature.descriptionAr, feature.descriptionEn);
   }
 
+  /** A switch's name as the catalog has it; a key the catalog no longer lists is shown as it was written. */
+  protected keyName(key: string): string {
+    const feature = this.catalog().find((f) => f.key === key);
+    return feature ? this.featureName(feature) : key;
+  }
+
+  /**
+   * What a row changed, from the details it already carries: which key, and the value before and after. A row that
+   * carries no from/to (a clinic created, a password changed) has nothing to show here.
+   */
+  protected changeOf(entry: AuditEntry): { key: string | null; from: string; to: string } | null {
+    const details = entry.details as {
+      key?: string;
+      from?: boolean | null;
+      to?: boolean | null;
+    } | null;
+    if (details === null || typeof details !== 'object') return null;
+    if (!('from' in details) || !('to' in details)) return null;
+    return { key: details.key ?? null, from: valueWord(details.from), to: valueWord(details.to) };
+  }
+
   protected valueOf(key: string): { effective: boolean; hasOverride: boolean; platform: boolean } {
-    return this.features()?.features[key] ?? { effective: false, hasOverride: false, platform: false };
+    return (
+      this.features()?.features[key] ?? { effective: false, hasOverride: false, platform: false }
+    );
   }
 
   protected async setOverride(key: string, value: boolean | null): Promise<void> {
@@ -309,6 +357,12 @@ export class ClinicPage {
       this.clinic.set(clinics.value.items.find((c) => c.id === id) ?? null);
     }
   }
+}
+
+// No value at all means the clinic had no override and the platform default answered.
+function valueWord(value: boolean | null | undefined): string {
+  if (value === null || value === undefined) return 'clinic.defaultValue';
+  return value ? 'clinic.on' : 'clinic.off';
 }
 
 function emptyMember(): {

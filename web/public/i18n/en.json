@@ -211,6 +211,7 @@
     "disable": "Turn off",
     "useDefault": "Use default",
     "overridden": "set for this clinic",
+    "defaultValue": "Default",
     "switchesHint": "Every switch is on unless this clinic overrides it. Turn one on or off to override it for this clinic only.",
     "deposit": "Booking deposit",
     "depositAmount": "Deposit (EGP)",
@@ -270,7 +271,13 @@
       "provision.dry-run.succeeded": "Dry run succeeded",
       "provision.dry-run.failed": "Dry run failed",
       "config.sync.requested": "Config sync requested",
-      "api-key.rotated": "API key rotated"
+      "api-key.rotated": "API key rotated",
+      "clinic.member.added": "Person added to the clinic",
+      "clinic.member.removed": "Person removed from the clinic",
+      "clinic.admin.changed": "Clinic admin changed",
+      "user.activated": "Account reactivated",
+      "user.deactivated": "Account deactivated",
+      "admin.password.changed": "Console password changed"
     }
   },
   "admins": {
