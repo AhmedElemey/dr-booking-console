@@ -18,6 +18,7 @@ import {
   Clinic,
   ClinicFeatures,
   FeatureDefinition,
+  Specialty,
   TeamMember,
 } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
@@ -130,7 +131,7 @@ import { localized } from '../../core/i18n/localized';
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'clinic.memberRole' | translate }}</mat-label>
-          <mat-select [(ngModel)]="member.role" name="memberRole">
+          <mat-select [(ngModel)]="member.role" name="memberRole" (selectionChange)="roleChanged()">
             <mat-option value="ClinicStaff">{{ 'clinic.roleStaff' | translate }}</mat-option>
             <mat-option value="Doctor">{{ 'clinic.roleDoctor' | translate }}</mat-option>
           </mat-select>
@@ -143,6 +144,17 @@ import { localized } from '../../core/i18n/localized';
           <mat-form-field appearance="outline">
             <mat-label>{{ 'clinic.doctorNameEn' | translate }}</mat-label>
             <input matInput dir="ltr" [(ngModel)]="member.nameEn" name="memberNameEn" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'clinic.doctorSpecialty' | translate }}</mat-label>
+            <mat-select [(ngModel)]="member.specialtyId" name="memberSpecialty" required>
+              @for (specialty of specialties(); track specialty.id) {
+                <mat-option [value]="specialty.id">{{ specialty.name }}</mat-option>
+              }
+            </mat-select>
+            @if (specialtiesFailed()) {
+              <mat-hint>{{ 'clinic.specialtiesFailed' | translate }}</mat-hint>
+            }
           </mat-form-field>
         } @else {
           <mat-checkbox [(ngModel)]="member.isAdmin" name="memberIsAdmin">
@@ -212,6 +224,8 @@ export class ClinicPage {
   protected member = emptyMember();
   protected readonly adding = signal(false);
   protected readonly added = signal<TeamMember[]>([]);
+  protected readonly specialties = signal<Specialty[]>([]);
+  protected readonly specialtiesFailed = signal(false);
 
   protected readonly groups = computed(() => {
     const groups = new Map<string, FeatureDefinition[]>();
@@ -282,12 +296,23 @@ export class ClinicPage {
     return person.role === 'Doctor' ? 'clinic.roleDoctor' : 'clinic.roleStaff';
   }
 
-  /** The API refuses a member without a phone, a name and a role; a doctor also needs both profile names. */
+  /** A doctor needs a specialty, so the list is read the first time the form asks for one, and again if that failed. */
+  protected async roleChanged(): Promise<void> {
+    if (this.member.role !== 'Doctor' || this.specialties().length > 0) return;
+    try {
+      this.specialties.set(await firstValueFrom(this.api.specialties(this.languages.language())));
+      this.specialtiesFailed.set(false);
+    } catch {
+      this.specialtiesFailed.set(true);
+    }
+  }
+
+  /** The API refuses a member without a phone, a name and a role; a doctor also needs both profile names and a specialty. */
   protected memberComplete(): boolean {
     const m = this.member;
     const base = m.phone.trim().length > 0 && m.fullName.trim().length > 0;
     return m.role === 'Doctor'
-      ? base && m.nameAr.trim().length > 0 && m.nameEn.trim().length > 0
+      ? base && m.nameAr.trim().length > 0 && m.nameEn.trim().length > 0 && !!m.specialtyId
       : base;
   }
 
@@ -303,7 +328,7 @@ export class ClinicPage {
           role: m.role,
           nameAr: m.role === 'Doctor' ? m.nameAr.trim() : null,
           nameEn: m.role === 'Doctor' ? m.nameEn.trim() : null,
-          specialtyId: null,
+          specialtyId: m.role === 'Doctor' ? m.specialtyId : null,
           isAdmin: m.role === 'ClinicStaff' ? m.isAdmin : null,
         }),
       );
@@ -371,7 +396,16 @@ function emptyMember(): {
   role: 'ClinicStaff' | 'Doctor';
   nameAr: string;
   nameEn: string;
+  specialtyId: string | null;
   isAdmin: boolean;
 } {
-  return { phone: '', fullName: '', role: 'ClinicStaff', nameAr: '', nameEn: '', isAdmin: false };
+  return {
+    phone: '',
+    fullName: '',
+    role: 'ClinicStaff',
+    nameAr: '',
+    nameEn: '',
+    specialtyId: null,
+    isAdmin: false,
+  };
 }
