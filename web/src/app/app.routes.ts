@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admins/admins-page').then((m) => m.AdminsPage),
       },
       {
+        path: 'security',
+        loadComponent: () =>
+          import('./features/security/security-page').then((m) => m.SecurityPage),
+      },
+      {
         path: 'clinics/:id',
         loadComponent: () => import('./features/clinic/clinic-page').then((m) => m.ClinicPage),
       },

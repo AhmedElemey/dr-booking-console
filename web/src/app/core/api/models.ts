@@ -156,6 +156,24 @@ export interface PlatformAdminDraft {
   password: string;
 }
 
+/** A change to the signed-in admin's second factor: what the account has now, and a live code from it. */
+export interface SecretRequest {
+  currentPassword: string;
+  totpCode: string;
+}
+
+/** A fresh set of recovery codes, in the clear for the one response that mints them. */
+export interface RecoveryCodes {
+  recoveryCodes: string[];
+}
+
+/** A password change: what the account has now, a live code, and what it should have instead. */
+export interface PasswordChange {
+  currentPassword: string;
+  totpCode: string;
+  newPassword: string;
+}
+
 /** What the console sign-in needs next: set the authenticator up, or give a code from it. */
 export interface ConsoleChallenge {
   challengeToken: string;
