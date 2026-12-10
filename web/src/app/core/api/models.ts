@@ -130,6 +130,32 @@ export interface AuditEntry {
   details: unknown;
 }
 
+/** A console account, as the admins route lists it. No hash and no authenticator secret ever reaches the browser. */
+export interface PlatformAdmin {
+  id: string;
+  email: string | null;
+  phone: string;
+  fullName: string | null;
+  isActive: boolean;
+  createdAt: string;
+  authenticatorEnabledAt: string | null;
+  recoveryCodesLeft: number;
+}
+
+/** The console's accounts, and which of them is asking: the list marks "you" and offers no switch on that row. */
+export interface PlatformAdmins {
+  admins: PlatformAdmin[];
+  currentAdminId: string;
+}
+
+/** A new console account: it signs in with this password, then enrols its own authenticator at that sign-in. */
+export interface PlatformAdminDraft {
+  email: string;
+  phone: string;
+  fullName: string | null;
+  password: string;
+}
+
 /** What the console sign-in needs next: set the authenticator up, or give a code from it. */
 export interface ConsoleChallenge {
   challengeToken: string;

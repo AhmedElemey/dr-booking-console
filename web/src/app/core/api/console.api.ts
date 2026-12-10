@@ -15,6 +15,9 @@ import {
   FeatureUpdate,
   Page,
   Platform,
+  PlatformAdmin,
+  PlatformAdminDraft,
+  PlatformAdmins,
   Specialty,
   TeamMember,
   TeamMemberDraft,
@@ -57,6 +60,25 @@ export class ConsoleApi {
       challengeToken,
       recoveryCode,
     });
+  }
+
+  /** The console's own accounts: who may open it, and which of them is asking. */
+  admins(): Observable<PlatformAdmins> {
+    return this.http.get<PlatformAdmins>(apiUrl('/console/admins'));
+  }
+
+  /** A new console account. It enrols its own authenticator at its first sign-in. */
+  createAdmin(draft: PlatformAdminDraft): Observable<PlatformAdmin> {
+    return this.http.post<PlatformAdmin>(apiUrl('/console/admins'), draft);
+  }
+
+  /** Closes that account's door: its sessions end with it, and its password stops opening the console. */
+  deactivateAdmin(id: string): Observable<PlatformAdmin> {
+    return this.http.post<PlatformAdmin>(apiUrl(`/console/admins/${id}/deactivate`), {});
+  }
+
+  activateAdmin(id: string): Observable<PlatformAdmin> {
+    return this.http.post<PlatformAdmin>(apiUrl(`/console/admins/${id}/activate`), {});
   }
 
   catalog(): Observable<FeatureDefinition[]> {

@@ -35,6 +35,9 @@ import { LanguageService } from '../i18n/language.service';
         <a routerLink="/clinics" routerLinkActive="active">
           <mat-icon>local_hospital</mat-icon>{{ 'shell.clinics' | translate }}
         </a>
+        <a routerLink="/admins" routerLinkActive="active">
+          <mat-icon>admin_panel_settings</mat-icon>{{ 'shell.admins' | translate }}
+        </a>
       </nav>
       <span class="spacer"></span>
       <button mat-button type="button" (click)="languages.toggle()">
