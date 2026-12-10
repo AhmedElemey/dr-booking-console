@@ -331,5 +331,14 @@
     "submit": "Change password",
     "changed": "Your password has been changed.",
     "mismatch": "The new password and its confirmation do not match."
+  },
+  "paginator": {
+    "itemsPerPage": "Items per page",
+    "range": "{{start}} – {{end}} of {{total}}",
+    "empty": "0 of {{total}}",
+    "firstPage": "First page",
+    "lastPage": "Last page",
+    "nextPage": "Next page",
+    "previousPage": "Previous page"
   }
 }
