@@ -170,6 +170,11 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
     .admin-row:last-child {
       border-bottom: none;
     }
+    /* A long address or a sentence in Arabic must wrap inside its column, not widen the page. */
+    .admin-row > * {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
     .admin-row-head {
       font-weight: 500;
       color: var(--c-muted);
