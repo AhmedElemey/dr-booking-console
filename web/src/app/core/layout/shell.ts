@@ -38,6 +38,9 @@ import { LanguageService } from '../i18n/language.service';
         <a routerLink="/admins" routerLinkActive="active">
           <mat-icon>admin_panel_settings</mat-icon>{{ 'shell.admins' | translate }}
         </a>
+        <a routerLink="/security" routerLinkActive="active">
+          <mat-icon>shield</mat-icon>{{ 'shell.security' | translate }}
+        </a>
       </nav>
       <span class="spacer"></span>
       <button mat-button type="button" (click)="languages.toggle()">

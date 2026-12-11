@@ -14,10 +14,13 @@ import {
   FeatureDefinition,
   FeatureUpdate,
   Page,
+  PasswordChange,
   Platform,
   PlatformAdmin,
   PlatformAdminDraft,
   PlatformAdmins,
+  RecoveryCodes,
+  SecretRequest,
   Specialty,
   TeamMember,
   TeamMemberDraft,
@@ -79,6 +82,26 @@ export class ConsoleApi {
 
   activateAdmin(id: string): Observable<PlatformAdmin> {
     return this.http.post<PlatformAdmin>(apiUrl(`/console/admins/${id}/activate`), {});
+  }
+
+  /** The signed-in admin's own account and second-factor state, and nobody else's. */
+  security(): Observable<PlatformAdmin> {
+    return this.http.get<PlatformAdmin>(apiUrl('/console/security'));
+  }
+
+  /** Replaces the recovery codes; the new set comes back once, because only its hashes are stored. */
+  regenerateRecoveryCodes(request: SecretRequest): Observable<RecoveryCodes> {
+    return this.http.post<RecoveryCodes>(apiUrl('/console/security/recovery-codes'), request);
+  }
+
+  /** Switches the authenticator off so the next sign-in enrols a new one. This session ends with it. */
+  resetAuthenticator(request: SecretRequest): Observable<void> {
+    return this.http.post<void>(apiUrl('/console/security/authenticator/reset'), request);
+  }
+
+  /** Changes the console password: the current one, a code from the authenticator, and the new one. */
+  changePassword(change: PasswordChange): Observable<void> {
+    return this.http.post<void>(apiUrl('/console/session/password'), change);
   }
 
   catalog(): Observable<FeatureDefinition[]> {

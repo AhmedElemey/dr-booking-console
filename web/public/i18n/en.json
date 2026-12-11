@@ -15,7 +15,8 @@
     "logout": "Sign out",
     "dryRunMode": "Dry-run mode",
     "dryRunModeHint": "The server is in DryRun mode: provisioning never touches GitHub.",
-    "password": "Password"
+    "password": "Password",
+    "security": "Security"
   },
   "login": {
     "subtitle": "Sign in to the {{platform}} super admin console",
@@ -279,7 +280,12 @@
       "clinic.admin.changed": "Clinic admin changed",
       "user.activated": "Account reactivated",
       "user.deactivated": "Account deactivated",
-      "admin.password.changed": "Console password changed"
+      "admin.password.changed": "Console password changed",
+      "admin.created": "Super admin created",
+      "admin.activated": "Super admin reactivated",
+      "admin.deactivated": "Super admin deactivated",
+      "admin.recovery-codes.regenerated": "Recovery codes replaced",
+      "admin.authenticator.reset": "Authenticator reset"
     }
   },
   "admins": {
@@ -351,5 +357,39 @@
     "lastPage": "Last page",
     "nextPage": "Next page",
     "previousPage": "Previous page"
+  },
+  "security": {
+    "title": "Security",
+    "subtitle": "Your own account: the authenticator, the recovery codes and the password you sign in with.",
+    "account": "Account",
+    "email": "Email",
+    "phone": "Mobile number",
+    "authenticator": "Authenticator",
+    "enrolled": "Set up",
+    "notEnrolled": "Not set up yet",
+    "recoveryCodes": "Recovery codes left",
+    "authenticatorHint": "A code from this authenticator is the second step of every sign-in. Replacing it ends this session, so sign in again and scan the new code.",
+    "oneDevice": "An account holds one authenticator: replacing it is how a new phone takes over.",
+    "regenerate": "Replace recovery codes",
+    "reset": "Replace authenticator",
+    "regenerateWarning": "The codes you have now stop working. The new set is shown once.",
+    "resetWarning": "Your authenticator is switched off until you set up a new one. You are signed out now.",
+    "currentPassword": "Current password",
+    "code": "Authenticator code",
+    "codeHint": "The 6-digit code, or one of your recovery codes.",
+    "codesOnce": "Save these codes now. Each works once and they are never shown again.",
+    "codesSaved": "I saved them",
+    "codesReplaced": "Recovery codes replaced.",
+    "resetTitle": "Replace your authenticator?",
+    "resetMessage": "This switches off the authenticator on this account and signs you out. Sign in again with your password to scan a new one.",
+    "resetDone": "Authenticator switched off. Sign in again to set up a new one.",
+    "password": "Password",
+    "passwordHint": "At least 12 characters. A code from your authenticator is required too.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "changePassword": "Change password",
+    "passwordChanged": "Your password has been changed.",
+    "mismatch": "The new password and its confirmation do not match.",
+    "unsupported": "This console's backend has no security settings routes yet, so there is nothing here to show or change."
   }
 }
