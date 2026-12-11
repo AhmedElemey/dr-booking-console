@@ -183,7 +183,12 @@ import { localized } from '../../core/i18n/localized';
     </section>
 
     <section class="clinic-card stack">
-      <h2>{{ 'clinic.audit' | translate }}</h2>
+      <h2>
+        {{ 'clinic.audit' | translate }}
+        @if (clinic(); as row) {
+          <span class="audit-clinic">· {{ name(row) }}</span>
+        }
+      </h2>
       @if (audit().length === 0) {
         <p class="muted">{{ 'clinic.auditEmpty' | translate }}</p>
       }
@@ -197,7 +202,12 @@ import { localized } from '../../core/i18n/localized';
                 <span class="audit-key">{{ keyName(change.key) }}</span>
               }
               <span class="audit-change"
-                >{{ change.from | translate }} → {{ change.to | translate }}</span
+                >{{ change.from | translate }} →
+                @if (change.isDefault) {
+                  <span class="audit-default">{{ 'clinic.defaultValue' | translate }}</span>
+                } @else {
+                  {{ change.to | translate }}
+                }</span
               >
             }
             <span class="muted">{{ entry.actor }}</span>
@@ -269,7 +279,12 @@ export class ClinicPage {
    * What a row changed, from the details it already carries: which key, and the value before and after. A row that
    * carries no from/to (a clinic created, a password changed) has nothing to show here.
    */
-  protected changeOf(entry: AuditEntry): { key: string | null; from: string; to: string } | null {
+  protected changeOf(entry: AuditEntry): {
+    key: string | null;
+    from: string;
+    to: string;
+    isDefault: boolean;
+  } | null {
     const details = entry.details as {
       key?: string;
       from?: boolean | null;
@@ -277,7 +292,14 @@ export class ClinicPage {
     } | null;
     if (details === null || typeof details !== 'object') return null;
     if (!('from' in details) || !('to' in details)) return null;
-    return { key: details.key ?? null, from: valueWord(details.from), to: valueWord(details.to) };
+    // A switch put back to the platform value writes null as the new value, so the row says so in words rather than
+    // leaving the reader to guess what an empty side means.
+    return {
+      key: details.key ?? null,
+      from: valueWord(details.from),
+      to: valueWord(details.to),
+      isDefault: details.to === null,
+    };
   }
 
   protected valueOf(key: string): { effective: boolean; hasOverride: boolean; platform: boolean } {
