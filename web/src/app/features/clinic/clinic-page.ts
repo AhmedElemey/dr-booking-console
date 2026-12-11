@@ -201,14 +201,13 @@ import { localized } from '../../core/i18n/localized';
               @if (change.key) {
                 <span class="audit-key">{{ keyName(change.key) }}</span>
               }
-              <span class="audit-change"
-                >{{ change.from | translate }} →
-                @if (change.isDefault) {
-                  <span class="audit-default">{{ 'clinic.defaultValue' | translate }}</span>
-                } @else {
-                  {{ change.to | translate }}
-                }</span
-              >
+              @if (change.isDefault) {
+                <span class="audit-change">{{ change.from | translate }} → <span class="audit-default">{{ 'clinic.defaultValue' | translate }}</span></span>
+              } @else {
+                <span class="audit-change"
+                  >{{ change.from | translate }} → {{ change.to | translate }}</span
+                >
+              }
             }
             <span class="muted">{{ entry.actor }}</span>
           </li>
