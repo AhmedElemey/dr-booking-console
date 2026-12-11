@@ -1,0 +1,298 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { TranslatePipe } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
+
+import { ConsoleApi } from '../../core/api/console.api';
+import { PlatformAdmin } from '../../core/api/models';
+import { errorCode } from '../../core/http/error-codes';
+import { ToastService } from '../../core/http/toast.service';
+import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
+
+/**
+ * The console's own accounts: who may open it, and whether their second factor is set up. A deactivated account keeps
+ * its row (the audit trail names it) and loses the door.
+ *
+ * The page asks the backend what it supports instead of guessing: a backend without these routes answers 404, and the
+ * page says so plainly rather than showing buttons that could never work.
+ */
+@Component({
+  selector: 'app-admins-page',
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    TranslatePipe,
+  ],
+  template: `
+    <div class="page-head">
+      <div>
+        <h1>{{ 'admins.title' | translate }}</h1>
+        <p class="muted">{{ 'admins.subtitle' | translate }}</p>
+      </div>
+      @if (!unsupported()) {
+        <button mat-flat-button type="button" (click)="toggleForm()">
+          <mat-icon>{{ adding() ? 'close' : 'person_add' }}</mat-icon>
+          {{ (adding() ? 'common.cancel' : 'admins.add') | translate }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (unsupported()) {
+      <section class="clinic-card stack">
+        <p class="muted">{{ 'admins.unsupported' | translate }}</p>
+      </section>
+    }
+
+    @if (adding() && !unsupported()) {
+      <form class="clinic-card stack" (ngSubmit)="create()" novalidate>
+        <h2>{{ 'admins.add' | translate }}</h2>
+        <div class="member-form">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'admins.email' | translate }}</mat-label>
+            <input matInput type="email" dir="ltr" [(ngModel)]="draft.email" name="email" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'admins.name' | translate }}</mat-label>
+            <input matInput [(ngModel)]="draft.fullName" name="fullName" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'admins.phone' | translate }}</mat-label>
+            <input
+              matInput
+              type="tel"
+              dir="ltr"
+              [(ngModel)]="draft.phone"
+              name="phone"
+              placeholder="+201000000000"
+            />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'admins.password' | translate }}</mat-label>
+            <input
+              matInput
+              type="password"
+              dir="ltr"
+              [(ngModel)]="draft.password"
+              name="password"
+              autocomplete="new-password"
+            />
+            <mat-hint>{{ 'admins.passwordHint' | translate }}</mat-hint>
+          </mat-form-field>
+        </div>
+        <button mat-flat-button type="submit" [disabled]="saving() || !draftComplete()">
+          {{ 'admins.create' | translate }}
+        </button>
+      </form>
+    }
+
+    @if (!loading() && !unsupported() && admins().length === 0) {
+      <div class="empty">
+        <mat-icon>admin_panel_settings</mat-icon>
+        <p>{{ 'admins.empty' | translate }}</p>
+      </div>
+    }
+
+    @if (admins().length > 0) {
+      <section class="clinic-card stack">
+        <div class="admin-row admin-row-head">
+          <span>{{ 'admins.name' | translate }}</span>
+          <span>{{ 'admins.phone' | translate }}</span>
+          <span>{{ 'admins.authenticator' | translate }}</span>
+          <span>{{ 'admins.status' | translate }}</span>
+          <span></span>
+        </div>
+        @for (admin of admins(); track admin.id) {
+          <div class="admin-row">
+            <span class="admin-identity">
+              <strong>{{ admin.fullName || admin.email || admin.phone }}</strong>
+              <small class="muted" dir="ltr">{{ admin.email }}</small>
+              @if (admin.id === currentAdminId()) {
+                <small class="status-chip">{{ 'admins.you' | translate }}</small>
+              }
+            </span>
+            <span dir="ltr">{{ admin.phone }}</span>
+            <span>
+              @if (admin.authenticatorEnabledAt) {
+                <small class="status-chip">{{ 'admins.enrolled' | translate }}</small>
+                <small class="muted"
+                  >{{ 'admins.recoveryCodes' | translate }}: {{ admin.recoveryCodesLeft }}</small
+                >
+              } @else {
+                <small class="status-chip off">{{ 'admins.notEnrolled' | translate }}</small>
+              }
+            </span>
+            <span>
+              <small class="status-chip" [class.off]="!admin.isActive">
+                {{ (admin.isActive ? 'admins.active' : 'admins.inactive') | translate }}
+              </small>
+            </span>
+            <span class="actions">
+              @if (admin.id === currentAdminId()) {
+                <small class="muted">{{ 'admins.cannotDeactivateSelf' | translate }}</small>
+              } @else if (admin.isActive) {
+                <button mat-button type="button" (click)="setActive(admin, false)">
+                  {{ 'admins.deactivate' | translate }}
+                </button>
+              } @else {
+                <button mat-button type="button" (click)="setActive(admin, true)">
+                  {{ 'admins.activate' | translate }}
+                </button>
+              }
+            </span>
+          </div>
+        }
+      </section>
+    }
+  `,
+  styles: `
+    .admin-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.2fr 0.8fr 1.2fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--c-border);
+    }
+    .admin-row:last-child {
+      border-bottom: none;
+    }
+    /* A long address or a sentence in Arabic must wrap inside its column, not widen the page. */
+    .admin-row > * {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .admin-row-head {
+      font-weight: 500;
+      color: var(--c-muted);
+      border-bottom: 1px solid var(--c-border);
+    }
+    .admin-identity {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .admin-row .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+  `,
+})
+export class AdminsPage {
+  private readonly api = inject(ConsoleApi);
+  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+
+  protected readonly admins = signal<PlatformAdmin[]>([]);
+  protected readonly currentAdminId = signal<string | null>(null);
+  protected readonly loading = signal(true);
+  /** The backend has no account routes: the page says so instead of offering buttons that cannot work. */
+  protected readonly unsupported = signal(false);
+  protected readonly adding = signal(false);
+  protected readonly saving = signal(false);
+  protected draft = emptyDraft();
+
+  constructor() {
+    void this.load();
+  }
+
+  protected toggleForm(): void {
+    this.adding.update((open) => !open);
+    if (!this.adding()) this.draft = emptyDraft();
+  }
+
+  /** The API wants an address, a number and a password of the twelve characters the sign-in enforces. */
+  protected draftComplete(): boolean {
+    const draft = this.draft;
+    return (
+      draft.email.trim().includes('@') &&
+      draft.phone.trim().length > 0 &&
+      draft.password.length >= 12
+    );
+  }
+
+  protected async create(): Promise<void> {
+    if (this.saving() || !this.draftComplete()) return;
+    this.saving.set(true);
+    try {
+      const created = await firstValueFrom(
+        this.api.createAdmin({
+          email: this.draft.email.trim(),
+          phone: this.draft.phone.trim(),
+          fullName: this.draft.fullName.trim() || null,
+          password: this.draft.password,
+        }),
+      );
+      this.admins.update((list) => [...list, created]);
+      this.draft = emptyDraft();
+      this.adding.set(false);
+      this.toast.success('admins.created');
+    } catch (error) {
+      // EMAIL_TAKEN, PHONE_TAKEN and the field errors name the problem; the toast shows it.
+      this.toast.error(error);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async setActive(admin: PlatformAdmin, active: boolean): Promise<void> {
+    if (!active) {
+      const data: ConfirmData = {
+        titleKey: 'admins.deactivateTitle',
+        messageKey: 'admins.deactivateMessage',
+        confirmKey: 'admins.deactivate',
+        params: { email: admin.email ?? admin.phone },
+      };
+      const confirmed = await firstValueFrom(
+        this.dialog
+          .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
+          .afterClosed(),
+      );
+      if (!confirmed) return;
+    }
+
+    try {
+      const updated = await firstValueFrom(
+        active ? this.api.activateAdmin(admin.id) : this.api.deactivateAdmin(admin.id),
+      );
+      this.admins.update((list) => list.map((a) => (a.id === updated.id ? updated : a)));
+    } catch (error) {
+      this.toast.error(error);
+    }
+  }
+
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const page = await firstValueFrom(this.api.admins());
+      this.admins.set(page.admins);
+      this.currentAdminId.set(page.currentAdminId);
+    } catch (error) {
+      if (errorCode(error) === 'NOT_FOUND') {
+        this.unsupported.set(true);
+      } else {
+        this.toast.error(error);
+      }
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}
+
+function emptyDraft(): { email: string; fullName: string; phone: string; password: string } {
+  return { email: '', fullName: '', phone: '', password: '' };
+}

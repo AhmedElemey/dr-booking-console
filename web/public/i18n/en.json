@@ -284,11 +284,14 @@
   },
   "admins": {
     "title": "Super admins",
-    "subtitle": "People who can sign in to this console.",
+    "subtitle": "The accounts that can open this console: their email, their number, and whether their second factor is set up.",
     "add": "Add super admin",
     "name": "Name",
-    "passwordHint": "At least 10 characters",
-    "create": "Create",
+    "email": "Email",
+    "phone": "Mobile number",
+    "password": "Password",
+    "passwordHint": "At least 12 characters.",
+    "create": "Create account",
     "status": "Status",
     "you": "You",
     "active": "Active",
@@ -297,7 +300,14 @@
     "activate": "Reactivate",
     "deactivateTitle": "Deactivate this admin?",
     "deactivateMessage": "{{email}} is signed out immediately and can no longer sign in.",
-    "created": "Super admin created."
+    "created": "Super admin created.",
+    "empty": "No console accounts yet.",
+    "authenticator": "Authenticator",
+    "enrolled": "Set up",
+    "notEnrolled": "Not set up yet",
+    "recoveryCodes": "Recovery codes left",
+    "cannotDeactivateSelf": "You cannot deactivate the account you are signed in with.",
+    "unsupported": "This console's backend has no account management routes yet, so there is nothing here to show or change."
   },
   "errors": {
     "VALIDATION_FAILED": "Some fields are not valid.",
@@ -319,7 +329,8 @@
     "UNKNOWN": "Something went wrong.",
     "OTP_INVALID": "That code is not valid. Try the next code from your app.",
     "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
-    "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again."
+    "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again.",
+    "PHONE_TAKEN": "An account with this mobile number already exists."
   },
   "password": {
     "title": "Change password",
