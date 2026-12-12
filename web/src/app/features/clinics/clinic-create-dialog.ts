@@ -25,37 +25,37 @@ import { ToastService } from '../../core/http/toast.service';
     <mat-dialog-content>
       <p class="muted">{{ 'clinics.createHint' | translate }}</p>
       <div class="grid">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameAr' | translate }}</mat-label>
           <input matInput dir="rtl" [(ngModel)]="draft.nameAr" name="nameAr" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.nameEn" name="nameEn" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.addressAr' | translate }}</mat-label>
           <input matInput dir="rtl" [(ngModel)]="draft.addressAr" name="addressAr" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.addressEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.addressEn" name="addressEn" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.city' | translate }}</mat-label>
           <input matInput [(ngModel)]="draft.city" name="city" />
           <mat-hint>{{ 'clinics.cityHint' | translate }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.region' | translate }}</mat-label>
           <input matInput [(ngModel)]="draft.region" name="region" />
           <mat-hint>{{ 'clinics.regionHint' | translate }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.phone' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.phone" name="phone" placeholder="+201000000000" />
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.slug' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.slug" name="slug" />
           <mat-hint>{{ 'validation.slug' | translate }}</mat-hint>

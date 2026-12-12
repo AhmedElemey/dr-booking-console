@@ -47,6 +47,22 @@ describe('ClinicCreateDialog', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('input').length).toBe(8);
   });
 
+  it('lets a helper line that wraps to two lines grow, instead of running into the field below', async () => {
+    // At 1280px the dialog is 560px wide and its two 248px columns wrap the city and slug helper lines onto a second
+    // line. The default fixed one-line subscript area is 20px, so the wrapped line drew over the next row. Dynamic
+    // subscript sizing lets each field take the height its own helper text needs.
+    const fixture = await open();
+    const fields = [...(fixture.nativeElement as HTMLElement).querySelectorAll('mat-form-field')];
+    expect(fields.length).toBe(8);
+    for (const field of fields) {
+      const wrapper = field.querySelector('.mat-mdc-form-field-subscript-wrapper');
+      expect(wrapper?.classList.contains('mat-mdc-form-field-subscript-dynamic-size')).toBe(true);
+    }
+    // The city, governorate and slug fields are the ones that carry a helper line.
+    const hinted = fields.filter((f) => f.querySelector('mat-hint'));
+    expect(hinted.length).toBe(3);
+  });
+
   it('is sized by the viewport, so it cannot scroll sideways at 1280px', () => {
     // The component's own styles are what the browser gets: a fixed minimum wider than the dialog was the defect.
     const styles = (
