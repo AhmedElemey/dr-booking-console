@@ -175,7 +175,12 @@ import { localized } from '../../core/i18n/localized';
           @for (person of added(); track person.id) {
             <li>
               <strong>{{ person.fullName || person.phone }}</strong>
-              <span class="muted">{{ person.phone }} · {{ roleLabel(person) | translate }}</span>
+              <span class="muted"
+                >{{ person.phone }} · {{ roleLabel(person) | translate }}</span
+              >
+              @if (specialtyName(person); as specialty) {
+                <span class="member-specialty">{{ specialty }}</span>
+              }
             </li>
           }
         </ul>
@@ -257,6 +262,15 @@ export class ClinicPage {
 
   protected featureDescription(feature: FeatureDefinition): string {
     return localized(this.languages.language(), feature.descriptionAr, feature.descriptionEn);
+  }
+
+  /**
+   * The specialty of a doctor the page has just added, named from the list the picker used. The answer carries its id,
+   * so the row can say which specialty the profile was created with instead of leaving the reader to guess.
+   */
+  protected specialtyName(person: TeamMember): string | null {
+    if (!person.specialtyId) return null;
+    return this.specialties().find((s) => s.id === person.specialtyId)?.name ?? null;
   }
 
   /** A switch's name as the catalog has it; a key the catalog no longer lists is shown as it was written. */
