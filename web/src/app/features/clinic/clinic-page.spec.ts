@@ -226,6 +226,28 @@ describe('ClinicPage', () => {
     expect(rows[2].querySelector('.audit-change')).toBeNull();
   });
 
+  // Found on the deployed test build: putting a switch back to the platform value left a row that did not say which
+  // clinic it belonged to and left the new value to be guessed. The row now names the clinic, the key, the value it
+  // had, and says the new one is the default.
+  it('shows a switch put back to default with its clinic, key, old value and the default it went to', async () => {
+    const page = await open([
+      {
+        id: 'd1',
+        at: '2026-12-06T14:00:00Z',
+        actor: 'admin@console.test',
+        action: 'feature.changed',
+        clinicId: CLINIC_ID,
+        details: { key: 'reports', from: true, to: null },
+      },
+    ]);
+
+    const row = page.querySelector('.audit-list li')!;
+    expect(row.textContent).toContain('Reports');
+    expect(row.textContent).toContain('On');
+    expect(row.querySelector('.audit-default')?.textContent).toContain('Default');
+    expect(page.querySelector('.audit-clinic')?.textContent).toContain('Smile Care');
+  });
+
   // A row the page cannot fully read must not break the list: an unknown key is shown as written, and details that
   // carry no before/after get no change line.
   it('shows a key the catalog no longer lists, and copes with details it cannot read', async () => {
