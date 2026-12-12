@@ -86,6 +86,8 @@ export interface TeamMember {
   clinicId: string | null;
   doctorId: string | null;
   isAdmin: boolean | null;
+  /** Doctors only: the specialty the profile was created with, so the row can name it without another call. */
+  specialtyId?: string | null;
 }
 
 /** One switch, as the clinic has it now and whether that is an override or the platform default. */

@@ -343,6 +343,37 @@ describe('ClinicPage', () => {
       await adding;
     });
 
+    // Found on the deployed console: the doctor was created and the row showed only the name, phone and role, because
+    // the answer's specialtyId was never rendered. The row now names the specialty the profile was created with.
+    it('shows the specialty of the doctor it just added', async () => {
+      const page = await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000781';
+      form.member.fullName = 'Dr Salma';
+      form.member.role = 'Doctor';
+      form.member.nameAr = 'سلمى';
+      form.member.nameEn = 'Salma';
+      const loading = form.roleChanged();
+      http.expectOne((r) => r.url.endsWith('/specialties')).flush(specialties);
+      await loading;
+
+      form.member.specialtyId = 'sp-ent';
+      const adding = form.addMember();
+      http.expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`)).flush({
+        id: 'u9',
+        phone: '+201000000781',
+        fullName: 'Dr Salma',
+        role: 'Doctor',
+        specialtyId: 'sp-ent',
+      });
+      await adding;
+      fixture.detectChanges();
+
+      const row = page.querySelector('.member-list li');
+      expect(row?.textContent).toContain('Dr Salma');
+      expect(row?.querySelector('.member-specialty')?.textContent).toContain('ENT');
+    });
+
     it('does not ask for the list for a staff account, and sends no specialty', async () => {
       await open();
       const form = fixture.componentInstance as unknown as Form;
