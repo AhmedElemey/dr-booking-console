@@ -70,13 +70,21 @@ import { ToastService } from '../../core/http/toast.service';
     </mat-dialog-actions>
   `,
   styles: `
+    /* Two columns when there is room, one when there is not: a fixed minimum wider than the dialog pushed the
+       fields sideways and left an inner horizontal scrollbar at 1280px. */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
       gap: 8px 16px;
     }
+    .grid mat-form-field {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
     mat-dialog-content {
-      min-inline-size: min(640px, 80vw);
+      inline-size: min(720px, 92vw);
+      max-inline-size: 100%;
+      box-sizing: border-box;
     }
   `,
 })
