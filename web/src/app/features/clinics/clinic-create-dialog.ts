@@ -200,10 +200,12 @@ export class ClinicCreateDialog {
       city: d.city.trim(),
       region: d.region.trim() || null,
       phone: d.phone.trim(),
-      timezone: 'Africa/Cairo',
+      // An edit carries the clinic's own zone and place: sending the platform default and two nulls here used to
+      // move a clinic out of its own zone and take it off the map, because the form only edits the words.
+      timezone: this.clinic?.timezone ?? 'Africa/Cairo',
       slug: d.slug.trim() || null,
-      latitude: null,
-      longitude: null,
+      latitude: this.clinic?.latitude ?? null,
+      longitude: this.clinic?.longitude ?? null,
     };
   }
 }

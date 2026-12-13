@@ -17,10 +17,10 @@ const clinic = {
   addressAr: 'شارع',
   addressEn: 'Street',
   city: 'Cairo',
-  latitude: null,
-  longitude: null,
+  latitude: 30.0444,
+  longitude: 31.2357,
   phone: '0221234567',
-  timezone: 'Africa/Cairo',
+  timezone: 'Africa/Tripoli',
   isActive: true,
   showPrices: true,
   logoUrl: null,
@@ -69,6 +69,10 @@ describe('ClinicCreateDialog in edit mode', () => {
     const put = http.expectOne((r) => r.url.endsWith('/console/clinics/clinic-1') && r.method === 'PUT');
     expect(put.request.body.phone).toBe('0501234567');
     expect(put.request.body.slug).toBe('smile-care');
+    // The words are the only thing this form edits: the clinic keeps its place on the map and its own zone.
+    expect(put.request.body.latitude).toBe(30.0444);
+    expect(put.request.body.longitude).toBe(31.2357);
+    expect(put.request.body.timezone).toBe('Africa/Tripoli');
     put.flush({ ...clinic, phone: '0501234567' });
     await saving;
 

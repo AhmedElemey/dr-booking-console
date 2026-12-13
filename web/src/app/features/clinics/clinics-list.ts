@@ -165,8 +165,6 @@ export class ClinicsList {
     }
   }
 
-  /** The paginator reports the page and the size together; both are the request's, so neither can be dropped. */
-
   /** Correcting a clinic's own row, which the console had no way to do at all (QA C-19). */
   protected async edit(clinic: Clinic): Promise<void> {
     const saved = await firstValueFrom(
@@ -181,6 +179,7 @@ export class ClinicsList {
     }
   }
 
+  /** The paginator reports the page and the size together; both are the request's, so neither can be dropped. */
   protected turn(event: PageEvent): void {
     this.pageSize.set(event.pageSize);
     this.page.set(event.pageIndex + 1);
