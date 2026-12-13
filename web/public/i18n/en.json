@@ -97,7 +97,9 @@
     "slug": "Slug (optional)",
     "create": "Create clinic",
     "createdToast": "Clinic created",
-    "referenceUnavailable": "Couldn't load the platform's city list. Close this and try again."
+    "referenceUnavailable": "Couldn't load the platform's city list. Close this and try again.",
+    "suspendTitle": "Suspend this clinic?",
+    "suspendMessage": "Suspending {{name}} takes its booking page, its doctors and its dashboard off the platform until you reactivate it."
   },
   "wizard": {
     "title": "New clinic",
