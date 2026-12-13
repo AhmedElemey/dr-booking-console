@@ -370,6 +370,9 @@ export class ClinicPage {
       this.added.update((list) => [created, ...list]);
       this.member = emptyMember();
       this.toast.success('clinic.memberAdded');
+      // The backend writes the addition into the clinic's audit trail, and this page shows that trail: without this it
+      // kept the copy it read when the page opened (QA C-13).
+      await this.refreshAudit();
     } catch (error) {
       // PHONE_IN_USE and the validation messages name the problem; the toast shows it.
       this.toast.error(error);
@@ -383,10 +386,15 @@ export class ClinicPage {
       const updated = await firstValueFrom(this.api.updateFeatures(this.id(), update));
       this.features.set(updated);
       this.toast.success('common.saved');
-      this.audit.set((await firstValueFrom(this.api.audit(this.id(), 1))).items);
+      await this.refreshAudit();
     } catch (error) {
       this.toast.error(error);
     }
+  }
+
+  /** The clinic's trail is what the page shows, so every change on it re-reads the trail. */
+  private async refreshAudit(): Promise<void> {
+    this.audit.set((await firstValueFrom(this.api.audit(this.id(), 1))).items);
   }
 
   private async load(id: string): Promise<void> {
