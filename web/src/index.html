@@ -9,8 +9,47 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <!-- Written by the container at start-up: where this deployment's backend lives. -->
     <script src="config.js"></script>
+    <style>
+      /* Shown until Angular replaces the contents of <app-root>: on a slow first load the console used to be a
+         blank white page for tens of seconds, with nothing saying anything was happening. */
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #f6f6fb;
+        color: #3f3ccf;
+        font-family: 'Noto Sans Arabic', Roboto, system-ui, sans-serif;
+      }
+      .boot-splash__ring {
+        width: 36px;
+        height: 36px;
+        border: 3px solid rgba(63, 60, 207, 0.25);
+        border-top-color: #3f3ccf;
+        border-radius: 50%;
+        animation: boot-splash-spin 0.9s linear infinite;
+      }
+      .boot-splash__label {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      @keyframes boot-splash-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash__ring { animation-duration: 3s; }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="boot-splash" role="status" aria-live="polite">
+        <div class="boot-splash__ring"></div>
+        <div class="boot-splash__label">جارٍ التحميل… / Loading…</div>
+      </div>
+    </app-root>
   </body>
 </html>
