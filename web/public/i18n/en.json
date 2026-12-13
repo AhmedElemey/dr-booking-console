@@ -96,7 +96,8 @@
     "phone": "Clinic phone",
     "slug": "Slug (optional)",
     "create": "Create clinic",
-    "createdToast": "Clinic created"
+    "createdToast": "Clinic created",
+    "referenceUnavailable": "Couldn't load the platform's city list. Close this and try again."
   },
   "wizard": {
     "title": "New clinic",

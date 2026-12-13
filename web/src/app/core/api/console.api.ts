@@ -8,6 +8,7 @@ import {
   Clinic,
   ClinicDraft,
   ClinicFeatures,
+  ClinicReference,
   ConsoleChallenge,
   ConsoleEnrolment,
   ConsoleSession,
@@ -119,6 +120,14 @@ export class ConsoleApi {
 
   updateFeatures(id: string, update: FeatureUpdate): Observable<ClinicFeatures> {
     return this.http.put<ClinicFeatures>(apiUrl(`/console/clinics/${id}/features`), update);
+  }
+
+  /**
+   * The cities and governorates a clinic may have, from the same list the API validates against, each city with the
+   * governorate it sits in (QA C-02: the form used to offer free text and only refused a wrong city after submit).
+   */
+  clinicReference(): Observable<ClinicReference> {
+    return this.http.get<ClinicReference>(apiUrl('/console/clinics/reference'));
   }
 
   createClinic(draft: ClinicDraft): Observable<Clinic> {

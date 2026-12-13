@@ -195,3 +195,15 @@ export interface ConsoleSession {
   token: string;
   expiresAt: string;
 }
+
+/** A city a clinic may be in, with the governorate it sits in. */
+export interface CityReference {
+  name: string;
+  region: string;
+}
+
+/** What the console's clinic form may offer, from `GET /console/clinics/reference`. */
+export interface ClinicReference {
+  cities: CityReference[];
+  regions: string[];
+}
