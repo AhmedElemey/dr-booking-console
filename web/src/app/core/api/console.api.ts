@@ -135,6 +135,11 @@ export class ConsoleApi {
     return this.http.get<ClinicReference>(apiUrl('/console/clinics/reference'));
   }
 
+  /** Corrects a clinic's own row; the slug keeps its short link when it is left empty (QA C-19). */
+  updateClinic(id: string, draft: ClinicDraft): Observable<Clinic> {
+    return this.http.put<Clinic>(apiUrl(`/console/clinics/${id}`), draft);
+  }
+
   createClinic(draft: ClinicDraft): Observable<Clinic> {
     return this.http.post<Clinic>(apiUrl('/console/clinics'), draft);
   }

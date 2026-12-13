@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -30,12 +30,18 @@ import { ToastService } from '../../core/http/toast.service';
     TranslatePipe,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'clinics.createTitle' | translate }}</h2>
+    <h2 mat-dialog-title>
+      {{ (clinic ? 'clinics.editTitle' : 'clinics.createTitle') | translate }}
+    </h2>
     <mat-dialog-content>
       <p class="muted">{{ 'clinics.createHint' | translate }}</p>
       @if (referenceFailed()) {
         <p class="reference-error" role="alert">{{ 'clinics.referenceUnavailable' | translate }}</p>
       }
+
+      <p class="muted">
+        {{ (clinic ? 'clinics.editHint' : 'clinics.createHint') | translate }}
+      </p>
       <div class="grid">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameAr' | translate }}</mat-label>
@@ -87,7 +93,7 @@ import { ToastService } from '../../core/http/toast.service';
     <mat-dialog-actions align="end">
       <button mat-button type="button" (click)="close()">{{ 'common.cancel' | translate }}</button>
       <button mat-flat-button type="button" [disabled]="busy || !complete()" (click)="save()">
-        {{ 'clinics.create' | translate }}
+        {{ (clinic ? 'clinics.save' : 'clinics.create') | translate }}
       </button>
     </mat-dialog-actions>
   `,
@@ -119,16 +125,20 @@ export class ClinicCreateDialog {
   private readonly api = inject(ConsoleApi);
   private readonly toast = inject(ToastService);
   private readonly dialogRef = inject(MatDialogRef<ClinicCreateDialog, Clinic | null>);
+  /** Given a clinic, the same form corrects that clinic's row instead of creating one (QA C-19). */
+  protected readonly clinic = inject<{ clinic?: Clinic } | null>(MAT_DIALOG_DATA, {
+    optional: true,
+  })?.clinic;
 
   protected draft = {
-    nameAr: '',
-    nameEn: '',
-    addressAr: '',
-    addressEn: '',
-    city: '',
-    region: '',
-    phone: '',
-    slug: '',
+    nameAr: this.clinic?.nameAr ?? '',
+    nameEn: this.clinic?.nameEn ?? '',
+    addressAr: this.clinic?.addressAr ?? '',
+    addressEn: this.clinic?.addressEn ?? '',
+    city: this.clinic?.city ?? '',
+    region: this.clinic?.region ?? '',
+    phone: this.clinic?.phone ?? '',
+    slug: this.clinic?.slug ?? '',
   };
   protected busy = false;
   private readonly reference = signal<ClinicReference>({ cities: [], regions: [] });
@@ -167,9 +177,11 @@ export class ClinicCreateDialog {
     if (this.busy || !this.complete()) return;
     this.busy = true;
     try {
-      const created = await firstValueFrom(this.api.createClinic(this.payload()));
-      this.toast.success('clinics.createdToast');
-      this.dialogRef.close(created);
+      const saved = this.clinic
+        ? await firstValueFrom(this.api.updateClinic(this.clinic.id, this.payload()))
+        : await firstValueFrom(this.api.createClinic(this.payload()));
+      this.toast.success(this.clinic ? 'clinics.updatedToast' : 'clinics.createdToast');
+      this.dialogRef.close(saved);
     } catch (error) {
       // The API's own message names the accepted cities or the field to fix; the toast shows it.
       this.toast.error(error);
@@ -188,10 +200,12 @@ export class ClinicCreateDialog {
       city: d.city.trim(),
       region: d.region.trim() || null,
       phone: d.phone.trim(),
-      timezone: 'Africa/Cairo',
+      // An edit carries the clinic's own zone and place: sending the platform default and two nulls here used to
+      // move a clinic out of its own zone and take it off the map, because the form only edits the words.
+      timezone: this.clinic?.timezone ?? 'Africa/Cairo',
       slug: d.slug.trim() || null,
-      latitude: null,
-      longitude: null,
+      latitude: this.clinic?.latitude ?? null,
+      longitude: this.clinic?.longitude ?? null,
     };
   }
 }

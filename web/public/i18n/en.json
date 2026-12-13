@@ -99,7 +99,12 @@
     "createdToast": "Clinic created",
     "referenceUnavailable": "Couldn't load the platform's city list. Close this and try again.",
     "suspendTitle": "Suspend this clinic?",
-    "suspendMessage": "Suspending {{name}} takes its booking page, its doctors and its dashboard off the platform until you reactivate it."
+    "suspendMessage": "Suspending {{name}} takes its booking page, its doctors and its dashboard off the platform until you reactivate it.",
+    "editTitle": "Edit clinic",
+    "editHint": "Correct this clinic's own row. The slug keeps its short link if you leave it empty.",
+    "save": "Save",
+    "updatedToast": "Clinic updated",
+    "edit": "Edit"
   },
   "wizard": {
     "title": "New clinic",
