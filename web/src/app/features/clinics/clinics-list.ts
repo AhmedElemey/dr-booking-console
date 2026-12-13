@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { ConsoleApi } from '../../core/api/console.api';
 import { Clinic } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
+import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ClinicCreateDialog } from './clinic-create-dialog';
@@ -168,12 +169,35 @@ export class ClinicsList {
     void this.load();
   }
 
+  /**
+   * Suspending takes a whole clinic's booking and dashboard off the platform, so it asks first (QA C-15); the console
+   * already asked before replacing an authenticator, and this is the heavier change of the two.
+   */
   protected async setActive(clinic: Clinic, active: boolean): Promise<void> {
-    const updated = await firstValueFrom(
-      active ? this.api.activate(clinic.id) : this.api.suspend(clinic.id),
-    );
-    this.clinics.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
-    this.toast.success(active ? 'clinics.activateToast' : 'clinics.suspendToast');
+    if (!active) {
+      const data: ConfirmData = {
+        titleKey: 'clinics.suspendTitle',
+        messageKey: 'clinics.suspendMessage',
+        confirmKey: 'clinics.suspend',
+        params: { name: this.name(clinic) },
+      };
+      const confirmed = await firstValueFrom(
+        this.dialog
+          .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data })
+          .afterClosed(),
+      );
+      if (!confirmed) return;
+    }
+
+    try {
+      const updated = await firstValueFrom(
+        active ? this.api.activate(clinic.id) : this.api.suspend(clinic.id),
+      );
+      this.clinics.update((list) => list.map((c) => (c.id === updated.id ? updated : c)));
+      this.toast.success(active ? 'clinics.activateToast' : 'clinics.suspendToast');
+    } catch (error) {
+      this.toast.error(error);
+    }
   }
 
   private async load(): Promise<void> {
