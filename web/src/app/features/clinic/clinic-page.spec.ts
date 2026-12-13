@@ -300,6 +300,15 @@ describe('ClinicPage', () => {
       specialtiesFailed: () => boolean;
     }
 
+    /** The page re-reads the clinic's trail after adding a member; answer that read. */
+    async function flushTrail(items: unknown[] = []): Promise<void> {
+      // The re-read starts once the add has resolved, so it is there after a tick.
+      await tick();
+      const trail = http.expectOne((r) => r.url.includes('/console/audit'));
+      trail.flush({ ...emptyPage, items, totalCount: items.length });
+      await tick();
+    }
+
     async function pickDoctor(): Promise<Form> {
       await open();
       const form = fixture.componentInstance as unknown as Form;
@@ -340,11 +349,44 @@ describe('ClinicPage', () => {
       expect(post.request.body.specialtyId).toBe('sp-ent');
       expect(post.request.body.role).toBe('Doctor');
       post.flush({ id: 'u1', phone: '+201000000777', fullName: 'Dr Salma', role: 'Doctor' });
+      await flushTrail();
       await adding;
     });
 
     // Found on the deployed console: the doctor was created and the row showed only the name, phone and role, because
     // the answer's specialtyId was never rendered. The row now names the specialty the profile was created with.
+    // QA C-13: adding a member was recorded in the clinic's audit trail, but the page kept the trail it read when it
+    // opened, so the new entry never appeared until a switch was changed.
+    it('re-reads the audit trail after a member is added', async () => {
+      const page = await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000782';
+      form.member.fullName = 'Reception two';
+      form.member.role = 'ClinicStaff';
+
+      const adding = form.addMember();
+      http
+        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
+        .flush({ id: 'u2', phone: '+201000000782', fullName: 'Reception two', role: 'ClinicStaff' });
+
+      // The trail is asked for again, and the entry it returns is what the page shows.
+      await flushTrail([
+        {
+          id: 'a2',
+          at: '2026-12-13T00:00:00Z',
+          actor: 'owner@console.test',
+          action: 'clinic.member.added',
+          clinicId: CLINIC_ID,
+          details: {},
+        },
+      ]);
+      await adding;
+      await tick();
+      fixture.detectChanges();
+
+      expect(page.textContent).toContain('Person added to the clinic');
+    });
+
     it('shows the specialty of the doctor it just added', async () => {
       const page = await open();
       const form = fixture.componentInstance as unknown as Form;
@@ -366,6 +408,7 @@ describe('ClinicPage', () => {
         role: 'Doctor',
         specialtyId: 'sp-ent',
       });
+      await flushTrail();
       await adding;
       fixture.detectChanges();
 
@@ -386,6 +429,7 @@ describe('ClinicPage', () => {
       const post = http.expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`));
       expect(post.request.body.specialtyId).toBeNull();
       post.flush({ id: 'u2', phone: '+201000000778', fullName: 'Nour', role: 'ClinicStaff' });
+      await flushTrail();
       await adding;
     });
     it('says so when the list cannot be loaded, and asks again next time', async () => {
