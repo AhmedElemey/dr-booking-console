@@ -237,7 +237,9 @@
     "roleStaff": "Clinic staff",
     "roleDoctor": "Doctor",
     "platform": "Platform",
-    "platformHint": "Set for the whole platform, not for this clinic."
+    "platformHint": "Set for the whole platform, not for this clinic.",
+    "notFound": "This clinic does not exist. It may have been removed, or the link may be wrong.",
+    "backToClinics": "Back to clinics"
   },
   "tabs": {
     "features": "Features",

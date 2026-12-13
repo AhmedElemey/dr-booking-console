@@ -114,6 +114,11 @@ export class ConsoleApi {
     return this.http.get<Page<Clinic>>(apiUrl('/console/clinics'), { params });
   }
 
+  /** One clinic's own row, by its id: the clinic page reads this instead of scanning the first hundred (QA C-17). */
+  clinic(id: string): Observable<Clinic> {
+    return this.http.get<Clinic>(apiUrl(`/console/clinics/${id}`));
+  }
+
   features(id: string): Observable<ClinicFeatures> {
     return this.http.get<ClinicFeatures>(apiUrl(`/console/clinics/${id}/features`));
   }
