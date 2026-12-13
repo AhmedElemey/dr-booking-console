@@ -17,6 +17,11 @@ export class AuthService {
   private readonly api = inject(ConsoleApi);
   private readonly router = inject(Router);
 
+  constructor() {
+    // A session left in localStorage by an older build is not read here, and is removed rather than left behind.
+    clearLegacySession();
+  }
+
   readonly accessToken = signal<string | null>(read(TOKEN_KEY));
   readonly expiresAt = signal<string | null>(read(EXPIRY_KEY));
 
@@ -79,6 +84,20 @@ export class AuthService {
     this.expiresAt.set(null);
     write(TOKEN_KEY, null);
     write(EXPIRY_KEY, null);
+  }
+}
+
+/**
+ * Sessions used to be kept in localStorage. A browser that signed in before the move still carries one, expired and
+ * unread by this build, and it should not stay on the machine (QA C-12). Called once when the service is created,
+ * which is every console screen: the login page injects it, so the first visit clears it.
+ */
+export function clearLegacySession(storage: Storage = localStorage): void {
+  try {
+    storage.removeItem(TOKEN_KEY);
+    storage.removeItem(EXPIRY_KEY);
+  } catch {
+    // Storage blocked: there is nothing stored to clear.
   }
 }
 
