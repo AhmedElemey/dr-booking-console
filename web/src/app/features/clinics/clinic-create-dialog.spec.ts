@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
@@ -21,7 +21,9 @@ describe('the clinics copy', () => {
   ])('%s no longer talks about repositories or provisioning', (locale, messages) => {
     const clinics = messages.clinics as Record<string, string>;
     for (const key of ['subtitle', 'createHint', 'slugHint']) {
-      expect(provisioning.test(clinics[key]), `${locale} clinics.${key}: ${clinics[key]}`).toBe(false);
+      expect(provisioning.test(clinics[key]), `${locale} clinics.${key}: ${clinics[key]}`).toBe(
+        false,
+      );
     }
   });
 });
@@ -106,5 +108,60 @@ describe('ClinicCreateDialog', () => {
     expect(styles).not.toMatch(/min-inline-size:\s*min\(640px/);
     // The grid never demands a column wider than the space it is given.
     expect(styles).toContain('minmax(min(100%, 240px), 1fr)');
+  });
+});
+
+// QA: both dialog titles rendered with a space before the first letter, because the interpolation sat on its own line
+// inside the heading.
+describe('the dialog title', () => {
+  it.each([
+    ['New clinic', false],
+    ['Edit clinic', true],
+  ])('renders "%s" with no leading space', async (title, editing) => {
+    TestBed.configureTestingModule({
+      imports: [ClinicCreateDialog],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...provideTestTranslations('en'),
+        ...(editing
+          ? [
+              {
+                provide: MAT_DIALOG_DATA,
+                useValue: {
+                  clinic: {
+                    id: 'c1',
+                    nameAr: 'عيادة',
+                    nameEn: 'Clinic',
+                    slug: 'clinic',
+                    region: 'Cairo',
+                    addressAr: 'شارع',
+                    addressEn: 'Street',
+                    city: 'Cairo',
+                    latitude: 30.0,
+                    longitude: 31.2,
+                    phone: '0221234567',
+                    timezone: 'Africa/Cairo',
+                    isActive: true,
+                    showPrices: true,
+                    logoUrl: null,
+                    coverImageUrl: null,
+                  },
+                },
+              },
+            ]
+          : []),
+        { provide: MatDialogRef, useValue: { close: () => undefined } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ClinicCreateDialog);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((request) => request.url.includes('/console/clinics/reference'))
+      .flush({ cities: [{ name: 'Cairo', region: 'Cairo' }], regions: ['Cairo'] });
+    await fixture.whenStable();
+
+    const heading = (fixture.nativeElement as HTMLElement).querySelector('h2[mat-dialog-title]')!;
+    expect(heading.textContent).toBe(title);
   });
 });
