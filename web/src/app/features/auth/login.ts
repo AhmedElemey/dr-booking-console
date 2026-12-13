@@ -142,6 +142,13 @@ type Step = 'credentials' | 'enrol' | 'verify';
       }
     </div>
   `,
+  styles: `
+    /* QA C-11: the card's width is capped at the screen minus its margins, but its own 32px side padding was added on
+       top of that, so at 390px the card was wider than the screen and its rounded corners were cut off. */
+    .login-card {
+      box-sizing: border-box;
+    }
+  `,
 })
 export class Login {
   private readonly fb = inject(FormBuilder);
