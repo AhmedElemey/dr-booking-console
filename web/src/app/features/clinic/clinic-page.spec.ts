@@ -229,6 +229,44 @@ describe('ClinicPage', () => {
   // Found on the deployed test build: putting a switch back to the platform value left a row that did not say which
   // clinic it belonged to and left the new value to be guessed. The row now names the clinic, the key, the value it
   // had, and says the new one is the default.
+  // QA C-16: the trail was read as its first fifty entries with no way to move, so a clinic with more history had the
+  // older part invisible from the console.
+  it('pages through the audit trail instead of stopping at the first fifty', async () => {
+    const page = await open();
+    expect(page.querySelector('mat-paginator')).toBeTruthy();
+
+    const component = fixture.componentInstance as unknown as {
+      turnAudit(event: { pageIndex: number; pageSize: number; length: number }): void;
+    };
+    component.turnAudit({ pageIndex: 1, pageSize: 50, length: 120 });
+    await tick();
+
+    const second = http.expectOne(
+      (r) => r.url.includes('/console/audit') && r.params.get('page') === '2',
+    );
+    second.flush({
+      ...emptyPage,
+      items: [
+        {
+          id: 'a9',
+          at: '2026-11-01T00:00:00Z',
+          actor: 'owner@console.test',
+          action: 'clinic.updated',
+          clinicId: CLINIC_ID,
+          details: {},
+        },
+      ],
+      totalCount: 120,
+    });
+    await tick();
+    fixture.detectChanges();
+
+    // The page shows the second page of the trail it asked for.
+    const rows = Array.from(page.querySelectorAll('.audit-list li'));
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('owner@console.test');
+  });
+
   it('shows a switch put back to default with its clinic, key, old value and the default it went to', async () => {
     const page = await open([
       {
