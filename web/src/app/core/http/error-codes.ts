@@ -17,6 +17,7 @@ export const KNOWN_ERROR_CODES = [
   'SLUG_TAKEN',
   'EMAIL_TAKEN',
   'PHONE_TAKEN',
+  'PHONE_IN_USE',
   'LAST_ADMIN',
   'JOB_IN_PROGRESS',
   'CLINIC_NOT_ACTIVE',
@@ -54,4 +55,22 @@ export function errorMessageKey(code: string): string {
 /** Field errors of a 400 problem, keyed by field name. */
 export function fieldErrors(error: unknown): Record<string, string[]> {
   return problemOf(error)?.errors ?? {};
+}
+
+/**
+ * The most specific thing the API said about a failure, in the order that helps the supervisor most: the field message
+ * it returned for a 400, then a code the console has its own text for, then the API's own `detail` (the API already
+ * answers in the console's language, see language.interceptor), and only then the generic line.
+ *
+ * Before this, an unknown code such as the API's PHONE_IN_USE fell straight through to "Something went wrong" and the
+ * supervisor never saw why the request was refused.
+ */
+export function errorText(error: unknown): { key: string } | { text: string } {
+  const problem = problemOf(error);
+  const field = problem?.errors ? Object.values(problem.errors).flat()[0] : undefined;
+  if (field) return { text: field };
+  const code = errorCode(error);
+  if ((KNOWN_ERROR_CODES as readonly string[]).includes(code)) return { key: errorMessageKey(code) };
+  if (problem?.detail) return { text: problem.detail };
+  return { key: 'errors.UNKNOWN' };
 }

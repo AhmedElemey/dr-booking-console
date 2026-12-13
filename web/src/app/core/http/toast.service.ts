@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
 
-import { errorCode, errorMessageKey } from './error-codes';
+import { errorText } from './error-codes';
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
@@ -13,9 +13,10 @@ export class ToastService {
     this.open(this.translate.instant(key, params), 'toast-success');
   }
 
-  /** Shows the localized message for an API failure (keyed by its `code`). */
+  /** Shows what the API said about a failure: its field message or detail, else the text for its code. */
   error(error: unknown): void {
-    this.open(this.translate.instant(errorMessageKey(errorCode(error))), 'toast-error');
+    const text = errorText(error);
+    this.open('key' in text ? this.translate.instant(text.key) : text.text, 'toast-error');
   }
 
   private open(message: string, panelClass: string): void {

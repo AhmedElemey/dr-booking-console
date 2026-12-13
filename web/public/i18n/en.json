@@ -336,7 +336,8 @@
     "OTP_INVALID": "That code is not valid. Try the next code from your app.",
     "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
     "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again.",
-    "PHONE_TAKEN": "An account with this mobile number already exists."
+    "PHONE_TAKEN": "An account with this mobile number already exists.",
+    "PHONE_IN_USE": "This phone number belongs to another account type."
   },
   "password": {
     "title": "Change password",
