@@ -125,7 +125,7 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
               }
             </span>
             <span dir="ltr">{{ admin.phone }}</span>
-            <span>
+            <span class="chips">
               @if (admin.authenticatorEnabledAt) {
                 <small class="status-chip">{{ 'admins.enrolled' | translate }}</small>
                 <small class="muted"
@@ -159,6 +159,15 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
     }
   `,
   styles: `
+    /* QA C-14: the enrolled chip and the recovery-code count are two elements in one cell and had no space between
+       them, so the row read "EnrolledRecovery codes left: 10". */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+    }
+
     .admin-row {
       display: grid;
       grid-template-columns: 2fr 1fr 1.2fr 0.8fr 1.2fr;
