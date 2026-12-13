@@ -30,9 +30,7 @@ import { ToastService } from '../../core/http/toast.service';
     TranslatePipe,
   ],
   template: `
-    <h2 mat-dialog-title>
-      {{ (clinic ? 'clinics.editTitle' : 'clinics.createTitle') | translate }}
-    </h2>
+    <h2 mat-dialog-title>{{ titleKey | translate }}</h2>
     <mat-dialog-content>
       <p class="muted">{{ 'clinics.createHint' | translate }}</p>
       @if (referenceFailed()) {
@@ -81,7 +79,13 @@ import { ToastService } from '../../core/http/toast.service';
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.phone' | translate }}</mat-label>
-          <input matInput dir="ltr" [(ngModel)]="draft.phone" name="phone" placeholder="+201000000000" />
+          <input
+            matInput
+            dir="ltr"
+            [(ngModel)]="draft.phone"
+            name="phone"
+            placeholder="+201000000000"
+          />
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.slug' | translate }}</mat-label>
@@ -129,6 +133,9 @@ export class ClinicCreateDialog {
   protected readonly clinic = inject<{ clinic?: Clinic } | null>(MAT_DIALOG_DATA, {
     optional: true,
   })?.clinic;
+
+  /** Short enough to stay on one line in the template: a wrapped interpolation renders a space before the title. */
+  protected readonly titleKey = this.clinic ? 'clinics.editTitle' : 'clinics.createTitle';
 
   protected draft = {
     nameAr: this.clinic?.nameAr ?? '',

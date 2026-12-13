@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -53,7 +53,8 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
     @if (!loading() && clinics().length === 0) {
       <div class="empty">
         <mat-icon>local_hospital</mat-icon>
-        <p>{{ 'clinics.empty' | translate }}</p>
+        <!-- A search that found nothing is not an empty platform: only the second message asks for a new clinic. -->
+        <p>{{ (narrowed() ? 'clinics.emptyNoMatch' : 'clinics.empty') | translate }}</p>
       </div>
     }
 
@@ -62,7 +63,12 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
     <div class="filters">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'clinics.search' | translate }}</mat-label>
-        <input matInput [ngModel]="search()" (ngModelChange)="searchChanged($event)" name="search" />
+        <input
+          matInput
+          [ngModel]="search()"
+          (ngModelChange)="searchChanged($event)"
+          name="search"
+        />
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'clinics.state' | translate }}</mat-label>
@@ -83,7 +89,9 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
             {{ (clinic.isActive ? 'clinics.active' : 'clinics.suspended') | translate }}
           </span>
           <div class="actions">
-            <a mat-button [routerLink]="['/clinics', clinic.id]">{{ 'clinics.features' | translate }}</a>
+            <a mat-button [routerLink]="['/clinics', clinic.id]">{{
+              'clinics.features' | translate
+            }}</a>
             <button mat-button type="button" (click)="edit(clinic)">
               {{ 'clinics.edit' | translate }}
             </button>
@@ -175,6 +183,10 @@ export class ClinicsList implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly search = signal('');
   protected readonly state = signal<'all' | 'active' | 'suspended'>('all');
+  /** Whether a search term or a state filter is narrowing the list. */
+  protected readonly narrowed = computed(
+    () => this.search().trim() !== '' || this.state() !== 'all',
+  );
   /** The pending search request, and the number of the newest one, so an old answer is recognised as old. */
   private searchTimer?: ReturnType<typeof setTimeout>;
   private loadSequence = 0;
