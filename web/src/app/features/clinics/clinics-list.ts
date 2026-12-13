@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -159,7 +159,10 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
     }
   `,
 })
-export class ClinicsList {
+export class ClinicsList implements OnDestroy {
+  /** How long the search box waits after the last key before asking the API. */
+  private static readonly searchDebounceMs = 300;
+
   private readonly api = inject(ConsoleApi);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
@@ -172,9 +175,16 @@ export class ClinicsList {
   protected readonly loading = signal(true);
   protected readonly search = signal('');
   protected readonly state = signal<'all' | 'active' | 'suspended'>('all');
+  /** The pending search request, and the number of the newest one, so an old answer is recognised as old. */
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private loadSequence = 0;
 
   constructor() {
     void this.load();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.searchTimer);
   }
 
   protected name(clinic: Clinic): string {
@@ -206,11 +216,16 @@ export class ClinicsList {
     }
   }
 
-  /** Typing a term asks for the first page of that search, not the page the supervisor happened to be on. */
+  /**
+   * Typing a term asks for the first page of that search, not the page the supervisor happened to be on. The request
+   * waits for a third of a second of quiet first: a supervisor types faster than a round trip, and every key used to
+   * be its own request.
+   */
   protected searchChanged(term: string): void {
     this.search.set(term);
     this.page.set(1);
-    void this.load();
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.load(), ClinicsList.searchDebounceMs);
   }
 
   protected stateChanged(state: 'all' | 'active' | 'suspended'): void {
@@ -258,21 +273,27 @@ export class ClinicsList {
   }
 
   private async load(): Promise<void> {
+    // A load that is already going supersedes the one waiting on the search box.
+    clearTimeout(this.searchTimer);
+    const generation = ++this.loadSequence;
     this.loading.set(true);
     try {
       const state = this.state();
       const page = await firstValueFrom(
-        this.api.clinics(this.page(), this.pageSize, {
+        this.api.clinics(this.page(), this.pageSize(), {
           search: this.search().trim() || undefined,
           active: state === 'all' ? null : state === 'active',
         }),
       );
+      // A slower answer to an older question must not overwrite the list a newer one already set.
+      if (generation !== this.loadSequence) return;
       this.clinics.set(page.items);
       this.total.set(page.totalCount);
     } catch (error) {
+      if (generation !== this.loadSequence) return;
       this.toast.error(error);
     } finally {
-      this.loading.set(false);
+      if (generation === this.loadSequence) this.loading.set(false);
     }
   }
 }
