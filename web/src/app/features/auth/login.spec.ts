@@ -14,4 +14,17 @@ describe('Login', () => {
     expect(css).toContain('box-sizing: border-box');
     expect(css).toMatch(/\.login-card\s*\{/);
   });
+
+  // At 390px the subtitle broke between "Dr" and "booking", so the name the platform is called by sat on two lines.
+  it('keeps the platform name from breaking across lines', () => {
+    expect(styles()).toMatch(/\.product-name\s*\{[^}]*white-space:\s*nowrap/);
+  });
+
+  // The login button's focus was a state layer the same purple as the button: nothing to see. The language button
+  // beside it showed its focus, so both now carry one ring.
+  it('gives the buttons a focus ring that is not only a colour shift', () => {
+    const css = styles();
+    expect(css).toMatch(/button:focus-visible\s*\{[^}]*outline:\s*3px solid/);
+    expect(css).toMatch(/button:focus-visible\s*\{[^}]*outline-offset:\s*2px/);
+  });
 });

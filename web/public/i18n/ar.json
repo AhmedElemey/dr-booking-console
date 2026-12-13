@@ -19,7 +19,8 @@
     "security": "الأمان"
   },
   "login": {
-    "subtitle": "سجّل الدخول إلى لوحة المشرف العام لـ {{platform}}",
+    "subtitleBefore": "سجّل الدخول إلى لوحة المشرف العام لـ ",
+    "subtitleAfter": "",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
     "submit": "تسجيل الدخول",
