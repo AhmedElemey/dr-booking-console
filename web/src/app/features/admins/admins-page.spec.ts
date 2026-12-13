@@ -104,6 +104,23 @@ describe('AdminsPage', () => {
     expect(page.textContent).toContain('Reactivate');
   });
 
+  // QA C-14: in the Authenticator column the enrolled chip and the recovery-code count sat next to each other with no
+  // space, so the row read "EnrolledRecovery codes left: 10".
+  it('keeps a space between the enrolled chip and the recovery-code count', async () => {
+    const page = await open();
+    const cells = Array.from(page.querySelectorAll('.admin-row .chips'));
+    expect(cells.length).toBeGreaterThan(0);
+    const enrolled = cells.find((cell) => (cell.textContent ?? '').includes('Recovery codes left'));
+    expect(enrolled).toBeTruthy();
+    // The two parts of the cell are separate elements inside a container that spaces them.
+    expect(enrolled?.querySelector('.status-chip')).toBeTruthy();
+    expect(enrolled?.querySelector('small.muted')).toBeTruthy();
+
+    const css = (AdminsPage as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    expect(css).toContain('.chips');
+    expect(css).toContain('gap: 6px 8px');
+  });
+
   it('asks the backend to deactivate the other admin after the confirmation', async () => {
     const page = await open();
     const buttons = Array.from(page.querySelectorAll('button')).filter(
