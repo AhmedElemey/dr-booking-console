@@ -6,6 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
@@ -45,6 +46,7 @@ import { localized } from '../../core/i18n/localized';
     MatProgressBarModule,
     MatSelectModule,
     RouterLink,
+    MatPaginatorModule,
     TranslatePipe,
   ],
   template: `
@@ -218,6 +220,16 @@ import { localized } from '../../core/i18n/localized';
           </li>
         }
       </ul>
+      <!-- QA C-16: the trail was read as its first fifty entries and nothing else, so a clinic with more history had the
+           older part invisible from the console. -->
+      <mat-paginator
+        [length]="auditTotal()"
+        [pageSize]="auditPageSize"
+        [pageIndex]="auditPage() - 1"
+        [pageSizeOptions]="[50, 100]"
+        (page)="turnAudit($event)"
+        [attr.aria-label]="'clinic.audit' | translate"
+      />
     </section>
   `,
 })
@@ -232,6 +244,9 @@ export class ClinicPage {
   protected readonly catalog = signal<FeatureDefinition[]>([]);
   protected readonly features = signal<ClinicFeatures | null>(null);
   protected readonly audit = signal<AuditEntry[]>([]);
+  protected readonly auditTotal = signal(0);
+  protected readonly auditPage = signal(1);
+  protected readonly auditPageSize = 50;
   protected readonly loading = signal(true);
 
   /** The person being added to this clinic, and the ones added since the page opened. */
@@ -372,7 +387,7 @@ export class ClinicPage {
       this.toast.success('clinic.memberAdded');
       // The backend writes the addition into the clinic's audit trail, and this page shows that trail: without this it
       // kept the copy it read when the page opened (QA C-13).
-      await this.refreshAudit();
+      await this.loadAudit();
     } catch (error) {
       // PHONE_IN_USE and the validation messages name the problem; the toast shows it.
       this.toast.error(error);
@@ -386,15 +401,24 @@ export class ClinicPage {
       const updated = await firstValueFrom(this.api.updateFeatures(this.id(), update));
       this.features.set(updated);
       this.toast.success('common.saved');
-      await this.refreshAudit();
+      await this.loadAudit();
     } catch (error) {
       this.toast.error(error);
     }
   }
 
-  /** The clinic's trail is what the page shows, so every change on it re-reads the trail. */
-  private async refreshAudit(): Promise<void> {
-    this.audit.set((await firstValueFrom(this.api.audit(this.id(), 1))).items);
+  /** The page of the trail the page is showing: what a switch change re-reads, and what the paginator moves. */
+  private async loadAudit(): Promise<void> {
+    const page = await firstValueFrom(
+      this.api.audit(this.id(), this.auditPage(), this.auditPageSize),
+    );
+    this.audit.set(page.items);
+    this.auditTotal.set(page.totalCount);
+  }
+
+  protected turnAudit(event: PageEvent): void {
+    this.auditPage.set(event.pageIndex + 1);
+    void this.loadAudit();
   }
 
   private async load(id: string): Promise<void> {
@@ -420,6 +444,7 @@ export class ClinicPage {
     ]);
     if (audit.status === 'fulfilled') {
       this.audit.set(audit.value.items);
+      this.auditTotal.set(audit.value.totalCount);
     }
     if (clinics.status === 'fulfilled') {
       this.clinic.set(clinics.value.items.find((c) => c.id === id) ?? null);
