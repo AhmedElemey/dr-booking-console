@@ -95,18 +95,39 @@ describe('ClinicPage', () => {
     http
       .expectOne((r) => r.url.includes('/console/audit'))
       .flush({ ...emptyPage, items: auditItems, totalCount: auditItems.length });
+    // The clinic's own row, read by its id rather than found in a page of a hundred (QA C-17).
     http
-      .expectOne((r) => r.url.endsWith('/console/clinics') && r.params.get('page') === '1')
-      .flush({
-        items: [{ id: CLINIC_ID, nameAr: 'عيادة', nameEn: 'Smile Care', city: 'Cairo' }],
-        page: 1,
-        pageSize: 100,
-        totalCount: 1,
-      });
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .flush({ id: CLINIC_ID, nameAr: 'عيادة', nameEn: 'Smile Care', city: 'Cairo' });
     await tick();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  // QA C-18: an id that is not a clinic drew the page with empty Team and Audit sections and no word about it.
+  it('says the clinic does not exist instead of drawing an empty page', async () => {
+    fixture.componentRef.setInput('id', CLINIC_ID);
+    fixture.detectChanges();
+    await tick();
+    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`))
+      .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
+    await tick();
+    http
+      .expectOne((r) => r.url.includes('/console/audit'))
+      .flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
+    await tick();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('This clinic does not exist');
+    // No switches, no team form, no trail: there is no clinic to show them for.
+    expect(page.querySelectorAll('section').length).toBe(0);
+  });
 
   it('asks for the clinic in the URL and renders every key with its state', async () => {
     const page = await open();

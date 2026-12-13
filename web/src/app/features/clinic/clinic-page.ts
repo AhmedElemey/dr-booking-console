@@ -21,6 +21,7 @@ import {
   Specialty,
   TeamMember,
 } from '../../core/api/models';
+import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
@@ -48,6 +49,14 @@ import { localized } from '../../core/i18n/localized';
     TranslatePipe,
   ],
   template: `
+    <!-- QA C-18: an id that is not a clinic used to draw this page with empty sections and no word about it. -->
+    @if (notFound()) {
+      <div class="empty">
+        <mat-icon>search_off</mat-icon>
+        <p>{{ 'clinic.notFound' | translate }}</p>
+        <a mat-button routerLink="/clinics">{{ 'clinic.backToClinics' | translate }}</a>
+      </div>
+    } @else {
     <div class="page-head">
       <div>
         <a mat-button routerLink="/clinics"
@@ -219,6 +228,7 @@ import { localized } from '../../core/i18n/localized';
         }
       </ul>
     </section>
+    }
   `,
 })
 export class ClinicPage {
@@ -233,6 +243,7 @@ export class ClinicPage {
   protected readonly features = signal<ClinicFeatures | null>(null);
   protected readonly audit = signal<AuditEntry[]>([]);
   protected readonly loading = signal(true);
+  protected readonly notFound = signal(false);
 
   /** The person being added to this clinic, and the ones added since the page opened. */
   protected member = emptyMember();
@@ -406,15 +417,18 @@ export class ClinicPage {
     }
 
     // The audit trail and the clinic's own row are secondary: one of them failing must not blank the switches.
-    const [audit, clinics] = await Promise.allSettled([
+    const [audit, clinic] = await Promise.allSettled([
       firstValueFrom(this.api.audit(id, 1)),
-      firstValueFrom(this.api.clinics(1, 100)),
+      firstValueFrom(this.api.clinic(id)),
     ]);
     if (audit.status === 'fulfilled') {
       this.audit.set(audit.value.items);
     }
-    if (clinics.status === 'fulfilled') {
-      this.clinic.set(clinics.value.items.find((c) => c.id === id) ?? null);
+    if (clinic.status === 'fulfilled') {
+      this.clinic.set(clinic.value);
+    } else if (errorCode(clinic.reason) === 'NOT_FOUND') {
+      // The id in the URL is not a clinic: say so instead of drawing an empty page (QA C-18).
+      this.notFound.set(true);
     }
   }
 }
