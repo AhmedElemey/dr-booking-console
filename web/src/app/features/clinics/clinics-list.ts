@@ -59,6 +59,9 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
           </span>
           <div class="actions">
             <a mat-button [routerLink]="['/clinics', clinic.id]">{{ 'clinics.features' | translate }}</a>
+            <button mat-button type="button" (click)="edit(clinic)">
+              {{ 'clinics.edit' | translate }}
+            </button>
             @if (clinic.isActive) {
               <button mat-button type="button" (click)="setActive(clinic, false)">
                 {{ 'clinics.suspend' | translate }}
@@ -163,6 +166,21 @@ export class ClinicsList {
   }
 
   /** The paginator reports the page and the size together; both are the request's, so neither can be dropped. */
+
+  /** Correcting a clinic's own row, which the console had no way to do at all (QA C-19). */
+  protected async edit(clinic: Clinic): Promise<void> {
+    const saved = await firstValueFrom(
+      this.dialog
+        .open<ClinicCreateDialog, { clinic: Clinic }, Clinic | null>(ClinicCreateDialog, {
+          data: { clinic },
+        })
+        .afterClosed(),
+    );
+    if (saved) {
+      this.clinics.update((list) => list.map((c) => (c.id === saved.id ? saved : c)));
+    }
+  }
+
   protected turn(event: PageEvent): void {
     this.pageSize.set(event.pageSize);
     this.page.set(event.pageIndex + 1);
