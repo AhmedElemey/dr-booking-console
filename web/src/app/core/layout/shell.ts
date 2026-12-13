@@ -33,19 +33,22 @@ import { LanguageService } from '../i18n/language.service';
       </a>
       <nav class="shell-nav" [attr.aria-label]="'shell.navigation' | translate">
         <a routerLink="/clinics" routerLinkActive="active">
-          <mat-icon>local_hospital</mat-icon>{{ 'shell.clinics' | translate }}
+          <mat-icon>local_hospital</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.clinics' | translate }}</span>
         </a>
         <a routerLink="/admins" routerLinkActive="active">
-          <mat-icon>admin_panel_settings</mat-icon>{{ 'shell.admins' | translate }}
+          <mat-icon>admin_panel_settings</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.admins' | translate }}</span>
         </a>
         <a routerLink="/security" routerLinkActive="active">
-          <mat-icon>shield</mat-icon>{{ 'shell.security' | translate }}
+          <mat-icon>shield</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.security' | translate }}</span>
         </a>
       </nav>
       <span class="spacer"></span>
       <button mat-button type="button" (click)="languages.toggle()">
         <mat-icon>translate</mat-icon>
-        {{ languages.language() === 'ar' ? 'English' : 'العربية' }}
+        <span class="shell-lang-label">{{ languages.language() === 'ar' ? 'English' : 'العربية' }}</span>
       </button>
       <button
         mat-icon-button
@@ -59,6 +62,70 @@ import { LanguageService } from '../i18n/language.service';
     <main class="page">
       <router-outlet />
     </main>
+  `,
+  styles: `
+    // QA C-04: at 390px the bar was wider than the screen, so the brand broke in two, the navigation was cut at the
+    // edge and Security sat off screen entirely. Under 760px the bar keeps one line: the brand drops its second line,
+    // the navigation keeps its icons and scrolls on its own, and the labels stay in the DOM for screen readers.
+    @media (max-width: 760px) {
+      .shell-bar {
+        gap: 4px;
+        padding-inline: 12px;
+      }
+
+      .shell-brand {
+        min-inline-size: 0;
+      }
+
+      .shell-brand-text small {
+        display: none;
+      }
+
+      .shell-brand-text strong {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .shell-logo {
+        inline-size: 30px;
+        block-size: 30px;
+        border-radius: 9px;
+      }
+
+      .shell-nav {
+        margin-inline-start: 4px;
+        gap: 0;
+        min-inline-size: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .shell-nav a {
+        padding: 8px;
+      }
+
+      .shell-nav-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+
+    // The language switch is one icon wide on a phone; the word it shows is still read out.
+    @media (max-width: 480px) {
+      .shell-lang-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
   `,
 })
 export class Shell {

@@ -50,7 +50,7 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
 
     <div class="clinic-grid">
       @for (clinic of clinics(); track clinic.id) {
-        <div class="clinic-card">
+        <div class="clinic-card tile">
           <h2>{{ name(clinic) }}</h2>
           <p class="muted">{{ clinic.city }} · {{ clinic.region }} · {{ clinic.slug }}</p>
           <span class="status-chip" [class.off]="!clinic.isActive">
@@ -80,6 +80,54 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
       (page)="turn($event)"
       [attr.aria-label]="'clinics.title' | translate"
     />
+  `,
+  styles: `
+    // QA C-04 and C-05: the shared card is three columns, so on a narrow screen the name and the city line were
+    // squeezed into ~90px and broke word by word, and in Arabic the name sat on top of the city line. The list card
+    // is its own layout: the name and the status chip on the first row, the city/governorate/slug line on the
+    // second, the actions on the third, and every part wraps inside the width it is given.
+    .clinic-card.tile {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 6px 12px;
+    }
+
+    .clinic-card.tile > h2 {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .clinic-card.tile > .status-chip {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .clinic-card.tile > .muted {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin: 0;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .clinic-card.tile > .actions {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    // One card per row on a phone, so a card is as wide as the screen instead of overflowing it.
+    @media (max-width: 600px) {
+      .clinic-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   `,
 })
 export class ClinicsList {
