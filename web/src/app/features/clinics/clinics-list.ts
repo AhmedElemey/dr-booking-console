@@ -1,9 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -20,10 +24,14 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
 @Component({
   selector: 'app-clinics-list',
   imports: [
+    FormsModule,
     MatButtonModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatInputModule,
     MatPaginatorModule,
     MatProgressBarModule,
+    MatSelectModule,
     RouterLink,
     TranslatePipe,
   ],
@@ -48,6 +56,23 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
         <p>{{ 'clinics.empty' | translate }}</p>
       </div>
     }
+
+    <!-- QA C-20: the list answered every clinic and nothing else, so finding one or seeing which were suspended meant
+         scrolling. -->
+    <div class="filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'clinics.search' | translate }}</mat-label>
+        <input matInput [ngModel]="search()" (ngModelChange)="searchChanged($event)" name="search" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'clinics.state' | translate }}</mat-label>
+        <mat-select [ngModel]="state()" (ngModelChange)="stateChanged($event)" name="state">
+          <mat-option value="all">{{ 'clinics.stateAll' | translate }}</mat-option>
+          <mat-option value="active">{{ 'clinics.active' | translate }}</mat-option>
+          <mat-option value="suspended">{{ 'clinics.suspended' | translate }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
 
     <div class="clinic-grid">
       @for (clinic of clinics(); track clinic.id) {
@@ -134,7 +159,10 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
     }
   `,
 })
-export class ClinicsList {
+export class ClinicsList implements OnDestroy {
+  /** How long the search box waits after the last key before asking the API. */
+  private static readonly searchDebounceMs = 300;
+
   private readonly api = inject(ConsoleApi);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
@@ -145,9 +173,18 @@ export class ClinicsList {
   protected readonly page = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly loading = signal(true);
+  protected readonly search = signal('');
+  protected readonly state = signal<'all' | 'active' | 'suspended'>('all');
+  /** The pending search request, and the number of the newest one, so an old answer is recognised as old. */
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private loadSequence = 0;
 
   constructor() {
     void this.load();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.searchTimer);
   }
 
   protected name(clinic: Clinic): string {
@@ -177,6 +214,24 @@ export class ClinicsList {
     if (saved) {
       this.clinics.update((list) => list.map((c) => (c.id === saved.id ? saved : c)));
     }
+  }
+
+  /**
+   * Typing a term asks for the first page of that search, not the page the supervisor happened to be on. The request
+   * waits for a third of a second of quiet first: a supervisor types faster than a round trip, and every key used to
+   * be its own request.
+   */
+  protected searchChanged(term: string): void {
+    this.search.set(term);
+    this.page.set(1);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.load(), ClinicsList.searchDebounceMs);
+  }
+
+  protected stateChanged(state: 'all' | 'active' | 'suspended'): void {
+    this.state.set(state);
+    this.page.set(1);
+    void this.load();
   }
 
   /** The paginator reports the page and the size together; both are the request's, so neither can be dropped. */
@@ -218,15 +273,27 @@ export class ClinicsList {
   }
 
   private async load(): Promise<void> {
+    // A load that is already going supersedes the one waiting on the search box.
+    clearTimeout(this.searchTimer);
+    const generation = ++this.loadSequence;
     this.loading.set(true);
     try {
-      const page = await firstValueFrom(this.api.clinics(this.page(), this.pageSize()));
+      const state = this.state();
+      const page = await firstValueFrom(
+        this.api.clinics(this.page(), this.pageSize(), {
+          search: this.search().trim() || undefined,
+          active: state === 'all' ? null : state === 'active',
+        }),
+      );
+      // A slower answer to an older question must not overwrite the list a newer one already set.
+      if (generation !== this.loadSequence) return;
       this.clinics.set(page.items);
       this.total.set(page.totalCount);
     } catch (error) {
+      if (generation !== this.loadSequence) return;
       this.toast.error(error);
     } finally {
-      this.loading.set(false);
+      if (generation === this.loadSequence) this.loading.set(false);
     }
   }
 }
