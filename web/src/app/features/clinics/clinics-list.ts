@@ -74,7 +74,7 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
 
     <mat-paginator
       [length]="total()"
-      [pageSize]="pageSize"
+      [pageSize]="pageSize()"
       [pageIndex]="page() - 1"
       [pageSizeOptions]="[20, 50, 100]"
       (page)="turn($event)"
@@ -91,7 +91,7 @@ export class ClinicsList {
   protected readonly clinics = signal<Clinic[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
-  protected readonly pageSize = 20;
+  protected readonly pageSize = signal(20);
   protected readonly loading = signal(true);
 
   constructor() {
@@ -113,7 +113,9 @@ export class ClinicsList {
     }
   }
 
+  /** The paginator reports the page and the size together; both are the request's, so neither can be dropped. */
   protected turn(event: PageEvent): void {
+    this.pageSize.set(event.pageSize);
     this.page.set(event.pageIndex + 1);
     void this.load();
   }
@@ -129,7 +131,7 @@ export class ClinicsList {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const page = await firstValueFrom(this.api.clinics(this.page(), this.pageSize));
+      const page = await firstValueFrom(this.api.clinics(this.page(), this.pageSize()));
       this.clinics.set(page.items);
       this.total.set(page.totalCount);
     } catch (error) {
