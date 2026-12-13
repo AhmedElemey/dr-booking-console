@@ -6,6 +6,7 @@ import { apiUrl } from '../config/api-url';
 import {
   AuditEntry,
   Clinic,
+  ClinicFilters,
   ClinicDraft,
   ClinicFeatures,
   ClinicReference,
@@ -109,8 +110,16 @@ export class ConsoleApi {
     return this.http.get<FeatureDefinition[]>(apiUrl('/console/feature-catalog'));
   }
 
-  clinics(page: number, pageSize = 20): Observable<Page<Clinic>> {
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+  /**
+   * The platform's clinics, narrowed by a search term and a state when the supervisor has set them (QA C-20): the list
+   * used to answer every clinic, so finding one meant scrolling.
+   */
+  clinics(page: number, pageSize = 20, filters: ClinicFilters = {}): Observable<Page<Clinic>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (filters.search) params = params.set('q', filters.search);
+    if (filters.active !== null && filters.active !== undefined) {
+      params = params.set('isActive', String(filters.active));
+    }
     return this.http.get<Page<Clinic>>(apiUrl('/console/clinics'), { params });
   }
 

@@ -207,3 +207,9 @@ export interface ClinicReference {
   cities: CityReference[];
   regions: string[];
 }
+
+/** How the clinic list is narrowed: a term matched against name, slug and city, and a state. */
+export interface ClinicFilters {
+  search?: string;
+  active?: boolean | null;
+}

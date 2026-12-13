@@ -70,7 +70,7 @@
     "title": "Clinics",
     "subtitle": "Every clinic on {{platform}}, with its features and settings.",
     "new": "New clinic",
-    "search": "Search by name or slug",
+    "search": "Search by name, slug or city",
     "status": "Status",
     "allStatuses": "All statuses",
     "empty": "No clinics match. Create the first one with “New clinic”.",
@@ -104,7 +104,9 @@
     "editHint": "Correct this clinic's own row. The slug keeps its short link if you leave it empty.",
     "save": "Save",
     "updatedToast": "Clinic updated",
-    "edit": "Edit"
+    "edit": "Edit",
+    "state": "State",
+    "stateAll": "All clinics"
   },
   "wizard": {
     "title": "New clinic",
