@@ -131,7 +131,8 @@
     "domain": "Enter a domain like smilecare.example.",
     "appId": "Use a reverse-domain id like com.smilecare.app.",
     "androidAppId": "Use lowercase letters and digits in an id like com.smilecare.app. Underscores are not allowed: the id is also the payment-return link scheme.",
-    "color": "Use hex colours like #0F766E."
+    "color": "Use hex colours like #0F766E.",
+    "email": "Enter an email address, for example name@example.com"
   },
   "brand": {
     "primary": "Primary colour",

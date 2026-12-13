@@ -49,6 +49,11 @@ type Step = 'credentials' | 'enrol' | 'verify';
           <mat-form-field appearance="outline">
             <mat-label>{{ 'login.email' | translate }}</mat-label>
             <input matInput type="email" formControlName="email" autocomplete="username" />
+            @if (form.controls.email.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            } @else if (form.controls.email.hasError('email')) {
+              <mat-error>{{ 'validation.email' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'login.password' | translate }}</mat-label>
@@ -58,6 +63,9 @@ type Step = 'credentials' | 'enrol' | 'verify';
               formControlName="password"
               autocomplete="current-password"
             />
+            @if (form.controls.password.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            }
           </mat-form-field>
 
           @if (error()) {
@@ -166,7 +174,9 @@ export class Login {
   private challengeToken = '';
 
   protected readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required]],
+    // QA C-10: a string that is not an email was sent to the server, which answered "the email or password is
+    // incorrect" and left the supervisor guessing which field was wrong.
+    email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
 
@@ -177,7 +187,8 @@ export class Login {
   protected submitCredentials(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
-      this.error.set('errors.VALIDATION_FAILED');
+      // Each field says what is wrong with it; one line above the button told the supervisor nothing (QA C-10).
+      this.error.set(null);
       return;
     }
 
