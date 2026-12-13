@@ -1,14 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { Clinic, ClinicDraft } from '../../core/api/models';
+import { Clinic, ClinicDraft, ClinicReference } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 
 /**
@@ -19,11 +20,22 @@ import { ToastService } from '../../core/http/toast.service';
  */
 @Component({
   selector: 'app-clinic-create-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, TranslatePipe],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    TranslatePipe,
+  ],
   template: `
     <h2 mat-dialog-title>{{ 'clinics.createTitle' | translate }}</h2>
     <mat-dialog-content>
       <p class="muted">{{ 'clinics.createHint' | translate }}</p>
+      @if (referenceFailed()) {
+        <p class="reference-error" role="alert">{{ 'clinics.referenceUnavailable' | translate }}</p>
+      }
       <div class="grid">
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameAr' | translate }}</mat-label>
@@ -41,14 +53,24 @@ import { ToastService } from '../../core/http/toast.service';
           <mat-label>{{ 'clinics.addressEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.addressEn" name="addressEn" />
         </mat-form-field>
+        <!-- The API only accepts a city on its own list, so the form offers that list instead of asking for a guess
+             (QA C-02). The governorate follows the city and can still be changed. -->
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.city' | translate }}</mat-label>
-          <input matInput [(ngModel)]="draft.city" name="city" />
+          <mat-select [(ngModel)]="draft.city" name="city" (ngModelChange)="cityChanged($event)">
+            @for (city of cities(); track city.name) {
+              <mat-option [value]="city.name">{{ city.name }}</mat-option>
+            }
+          </mat-select>
           <mat-hint>{{ 'clinics.cityHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.region' | translate }}</mat-label>
-          <input matInput [(ngModel)]="draft.region" name="region" />
+          <mat-select [(ngModel)]="draft.region" name="region">
+            @for (region of regions(); track region) {
+              <mat-option [value]="region">{{ region }}</mat-option>
+            }
+          </mat-select>
           <mat-hint>{{ 'clinics.regionHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -81,6 +103,11 @@ import { ToastService } from '../../core/http/toast.service';
       inline-size: 100%;
       min-inline-size: 0;
     }
+    .reference-error {
+      margin: 0 0 8px;
+      color: var(--mat-sys-error);
+    }
+
     mat-dialog-content {
       inline-size: min(720px, 92vw);
       max-inline-size: 100%;
@@ -104,6 +131,25 @@ export class ClinicCreateDialog {
     slug: '',
   };
   protected busy = false;
+  private readonly reference = signal<ClinicReference>({ cities: [], regions: [] });
+  protected readonly referenceFailed = signal(false);
+  protected readonly cities = computed(() => this.reference().cities);
+  protected readonly regions = computed(() => this.reference().regions);
+
+  constructor() {
+    // The list is what the API accepts; without it the selects are empty and Save stays disabled.
+    this.api.clinicReference().subscribe({
+      next: (reference) => this.reference.set(reference),
+      // Without the list there is nothing to choose, and Save stays disabled: say so instead of an empty select.
+      error: () => this.referenceFailed.set(true),
+    });
+  }
+
+  /** A city decides its governorate unless the supervisor picks another one. */
+  protected cityChanged(city: string): void {
+    const match = this.cities().find((c) => c.name === city);
+    if (match) this.draft.region = match.region;
+  }
 
   /** The fields the API refuses to do without; the slug is optional and the server derives one from the name. */
   protected complete(): boolean {

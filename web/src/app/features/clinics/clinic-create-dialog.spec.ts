@@ -1,9 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 
 import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
-import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
+import { provideTestTranslations } from '../../../testing/test-providers';
 import { ClinicCreateDialog } from './clinic-create-dialog';
 
 /**
@@ -29,13 +31,24 @@ describe('ClinicCreateDialog', () => {
     TestBed.configureTestingModule({
       imports: [ClinicCreateDialog],
       providers: [
-        ...provideTestApi(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         ...provideTestTranslations('en'),
         { provide: MatDialogRef, useValue: { close: () => undefined } },
       ],
     });
     const fixture = TestBed.createComponent(ClinicCreateDialog);
     fixture.detectChanges();
+    // The form asks the API which cities it may offer before it can be filled in.
+    TestBed.inject(HttpTestingController)
+      .expectOne((request) => request.url.includes('/console/clinics/reference'))
+      .flush({
+        cities: [
+          { name: 'Cairo', region: 'Cairo' },
+          { name: 'Mansoura', region: 'Dakahlia' },
+        ],
+        regions: ['Cairo', 'Dakahlia'],
+      });
     await fixture.whenStable();
     return fixture;
   }
@@ -44,7 +57,9 @@ describe('ClinicCreateDialog', () => {
     const fixture = await open();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).not.toMatch(/repositor|provision/i);
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('input').length).toBe(8);
+    // Six typed fields plus the city and governorate lists, which come from the API (QA C-02).
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('input').length).toBe(6);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('mat-select').length).toBe(2);
   });
 
   it('lets a helper line that wraps to two lines grow, instead of running into the field below', async () => {
@@ -61,6 +76,25 @@ describe('ClinicCreateDialog', () => {
     // The city, governorate and slug fields are the ones that carry a helper line.
     const hinted = fields.filter((f) => f.querySelector('mat-hint'));
     expect(hinted.length).toBe(3);
+  });
+
+  // QA C-02: the form promised "one of the platform's cities" and offered a free text field, so a city was only
+  // refused after submit and a town typed two ways split what patients search.
+  it("offers the platform's cities as a list, and a city brings its governorate", async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Two lists (city and governorate) and no free-text city field.
+    expect(el.querySelectorAll('mat-select').length).toBe(2);
+    expect(el.querySelectorAll('input[name="city"]').length).toBe(0);
+
+    const dialog = fixture.componentInstance as unknown as {
+      draft: { city: string; region: string };
+      cityChanged(city: string): void;
+    };
+    dialog.draft.city = 'Mansoura';
+    dialog.cityChanged('Mansoura');
+    expect(dialog.draft.region).toBe('Dakahlia');
   });
 
   it('is sized by the viewport, so it cannot scroll sideways at 1280px', () => {
