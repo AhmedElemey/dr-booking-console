@@ -303,10 +303,20 @@ code {
 // ---- clinics list ----
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: baseline;
   mat-form-field {
     min-inline-size: 200px;
+  }
+  // QA C-21: the row did not wrap, so the search field's 200px and the state field's 200px plus their gap came to
+  // 412px inside a 358px column at 390: the state filter was pushed past the edge, the whole page scrolled
+  // sideways by 39px, and the brand, the page title and the card lines were clipped with it. The fields wrap now,
+  // and on a phone each one takes its own row instead of a 200px sliver.
+  @media (max-width: 600px) {
+    mat-form-field {
+      inline-size: 100%;
+    }
   }
 }
 .clinic-grid {
