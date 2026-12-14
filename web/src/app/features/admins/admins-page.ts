@@ -124,8 +124,8 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
                 <small class="status-chip">{{ 'admins.you' | translate }}</small>
               }
             </span>
-            <span dir="ltr">{{ admin.phone }}</span>
-            <span class="chips">
+            <span dir="ltr" [attr.data-label]="'admins.phone' | translate">{{ admin.phone }}</span>
+            <span class="chips" [attr.data-label]="'admins.authenticator' | translate">
               @if (admin.authenticatorEnabledAt) {
                 <small class="status-chip">{{ 'admins.enrolled' | translate }}</small>
                 <small class="muted"
@@ -135,7 +135,7 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
                 <small class="status-chip off">{{ 'admins.notEnrolled' | translate }}</small>
               }
             </span>
-            <span>
+            <span [attr.data-label]="'admins.status' | translate">
               <small class="status-chip" [class.off]="!admin.isActive">
                 {{ (admin.isActive ? 'admins.active' : 'admins.inactive') | translate }}
               </small>
@@ -198,6 +198,39 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
       display: flex;
       justify-content: flex-end;
       gap: 4px;
+    }
+
+    /* QA N-08: at 390 the five columns squeezed instead of adapting - headers broke inside words, the mobile number
+       broke mid-digit and the address letter by letter. The row becomes a card and each cell names itself. */
+    @media (max-width: 600px) {
+      .admin-row-head {
+        display: none;
+      }
+      .admin-row {
+        display: block;
+        border: 1px solid var(--c-border);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      .admin-row:last-child {
+        border-bottom: 1px solid var(--c-border);
+      }
+      .admin-row > * {
+        display: block;
+        overflow-wrap: normal;
+        word-break: normal;
+        padding: 2px 0;
+      }
+      .admin-row > *[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--c-muted);
+        font-weight: 500;
+      }
+      .admin-row .actions {
+        justify-content: flex-start;
+        margin-top: 6px;
+      }
     }
   `,
 })
