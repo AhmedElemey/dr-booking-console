@@ -32,7 +32,6 @@ import { ToastService } from '../../core/http/toast.service';
   template: `
     <h2 mat-dialog-title>{{ titleKey | translate }}</h2>
     <mat-dialog-content>
-      <p class="muted">{{ 'clinics.createHint' | translate }}</p>
       @if (referenceFailed()) {
         <p class="reference-error" role="alert">{{ 'clinics.referenceUnavailable' | translate }}</p>
       }
