@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
 import { errorText } from './error-codes';
 
@@ -15,10 +16,33 @@ describe('what a failed call tells the supervisor', () => {
     const text = errorText(
       failure(400, {
         code: 'VALIDATION_FAILED',
-        errors: { phone: ['Enter a valid Egyptian mobile number, for example 01012345678.'] },
+        errors: { city: ['Cairo is not one of the platform cities.'] },
       }),
     );
-    expect(text).toEqual({ text: 'Enter a valid Egyptian mobile number, for example 01012345678.' });
+    expect(text).toEqual({ text: 'Cairo is not one of the platform cities.' });
+  });
+
+  // QA N-05: the API answers in English even when the console asks for Arabic, so these three refusals reached an
+  // Arabic screen in English. They now resolve to the console's own Arabic sentence.
+  it.each([
+    [
+      'the clinic phone',
+      'Enter a valid Egyptian phone number, for example 0221234567 or 01012345678.',
+      'INVALID_CLINIC_PHONE',
+    ],
+    [
+      'the member mobile',
+      'Enter a valid Egyptian mobile number, for example 01012345678.',
+      'INVALID_MOBILE',
+    ],
+    ['the duplicate slug', 'Slug is already used by another clinic.', 'SLUG_TAKEN'],
+  ])('speaks Arabic for %s instead of showing the API text', (_what, apiText, key) => {
+    const text = errorText(failure(400, { code: 'VALIDATION_FAILED', errors: { field: [apiText] } }));
+    expect(text).toEqual({ key: `errors.${key}` });
+    expect((ar.errors as Record<string, string>)[key]).toBeTruthy();
+    expect((ar.errors as Record<string, string>)[key]).not.toBe(
+      (en.errors as Record<string, string>)[key],
+    );
   });
 
   it('has its own text for the API code a duplicate phone number answers with', () => {

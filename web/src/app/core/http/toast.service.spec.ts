@@ -34,10 +34,10 @@ describe('the error toast', () => {
   it('shows the field message of a 400 rather than a generic line', () => {
     const { service, open } = toast();
     service.error(
-      failure(400, { code: 'VALIDATION_FAILED', errors: { phone: ['Enter a valid Egyptian mobile number.'] } }),
+      failure(400, { code: 'VALIDATION_FAILED', errors: { city: ['Cairo is not one of the platform cities.'] } }),
     );
 
-    expect(open.mock.calls[0][0]).toBe('Enter a valid Egyptian mobile number.');
+    expect(open.mock.calls[0][0]).toBe('Cairo is not one of the platform cities.');
   });
 
   it("keeps the API's detail when it has no text for the code", () => {

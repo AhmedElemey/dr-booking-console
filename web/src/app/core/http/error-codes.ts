@@ -52,6 +52,27 @@ export function errorMessageKey(code: string): string {
     : 'errors.UNKNOWN';
 }
 
+/**
+ * API validation messages the console has its own wording for. The API answers in English even when the console asks
+ * for Arabic (the language interceptor sends Accept-Language), so an Arabic supervisor was reading
+ * "Enter a valid Egyptian phone number..." inside a fully Arabic screen. Matching the message text keeps the fix on the
+ * console side; anything not listed here still falls through to the API's own words.
+ */
+const KNOWN_API_MESSAGES: readonly (readonly [RegExp, string])[] = [
+  [/valid egyptian phone number/i, 'errors.INVALID_CLINIC_PHONE'],
+  [/valid egyptian mobile number/i, 'errors.INVALID_MOBILE'],
+  [/slug is already used/i, 'errors.SLUG_TAKEN'],
+];
+
+/** The console's own message key for a known API validation text, or null when it has none. */
+function localizedKey(text: string | undefined): string | null {
+  if (!text) return null;
+  for (const [pattern, key] of KNOWN_API_MESSAGES) {
+    if (pattern.test(text)) return key;
+  }
+  return null;
+}
+
 /** Field errors of a 400 problem, keyed by field name. */
 export function fieldErrors(error: unknown): Record<string, string[]> {
   return problemOf(error)?.errors ?? {};
@@ -68,9 +89,15 @@ export function fieldErrors(error: unknown): Record<string, string[]> {
 export function errorText(error: unknown): { key: string } | { text: string } {
   const problem = problemOf(error);
   const field = problem?.errors ? Object.values(problem.errors).flat()[0] : undefined;
-  if (field) return { text: field };
+  if (field) {
+    const key = localizedKey(field);
+    return key ? { key } : { text: field };
+  }
   const code = errorCode(error);
   if ((KNOWN_ERROR_CODES as readonly string[]).includes(code)) return { key: errorMessageKey(code) };
-  if (problem?.detail) return { text: problem.detail };
+  if (problem?.detail) {
+    const key = localizedKey(problem.detail);
+    return key ? { key } : { text: problem.detail };
+  }
   return { key: 'errors.UNKNOWN' };
 }

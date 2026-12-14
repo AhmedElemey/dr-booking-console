@@ -334,6 +334,8 @@
     "VALIDATION_FAILED": "Some fields are not valid.",
     "UNAUTHORIZED": "Your session has expired. Sign in again.",
     "INVALID_CREDENTIALS": "The email or password is incorrect.",
+    "INVALID_CLINIC_PHONE": "Enter a valid Egyptian phone number, for example 0221234567 or 01012345678.",
+    "INVALID_MOBILE": "Enter a valid Egyptian mobile number, for example 01012345678.",
     "FORBIDDEN": "You are not allowed to do that.",
     "NOT_FOUND": "That item was not found.",
     "CLINIC_NOT_FOUND": "That clinic was not found.",
