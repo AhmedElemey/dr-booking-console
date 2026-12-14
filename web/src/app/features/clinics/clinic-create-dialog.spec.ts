@@ -55,6 +55,14 @@ describe('ClinicCreateDialog', () => {
     return fixture;
   }
 
+  it('prints its explanation once, not twice in a row', async () => {
+    const fixture = await open();
+    const host = fixture.nativeElement as HTMLElement;
+    const hint = en.clinics.createHint as string;
+    const paragraphs = [...host.querySelectorAll('p')].filter((p) => p.textContent?.trim() === hint);
+    expect(paragraphs.length).toBe(1);
+  });
+
   it('asks for the clinic itself and nothing about repositories', async () => {
     const fixture = await open();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
