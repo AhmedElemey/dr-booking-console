@@ -52,7 +52,7 @@ type Step = 'credentials' | 'enrol' | 'verify';
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'login.email' | translate }}</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="username" />
+            <input matInput type="email" dir="ltr" formControlName="email" autocomplete="username" />
             @if (form.controls.email.hasError('required')) {
               <mat-error>{{ 'validation.required' | translate }}</mat-error>
             } @else if (form.controls.email.hasError('email')) {
@@ -64,6 +64,7 @@ type Step = 'credentials' | 'enrol' | 'verify';
             <input
               matInput
               type="password"
+              dir="ltr"
               formControlName="password"
               autocomplete="current-password"
             />
@@ -122,7 +123,7 @@ type Step = 'credentials' | 'enrol' | 'verify';
           @if (useRecoveryCode()) {
             <mat-form-field appearance="outline">
               <mat-label>{{ 'login.recoveryCode' | translate }}</mat-label>
-              <input matInput type="text" formControlName="code" autocomplete="one-time-code" />
+              <input matInput type="text" dir="ltr" formControlName="code" autocomplete="one-time-code" />
             </mat-form-field>
           } @else {
             <mat-form-field appearance="outline">
@@ -130,6 +131,7 @@ type Step = 'credentials' | 'enrol' | 'verify';
               <input
                 matInput
                 type="text"
+                dir="ltr"
                 inputmode="numeric"
                 formControlName="code"
                 autocomplete="one-time-code"

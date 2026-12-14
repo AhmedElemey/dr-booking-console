@@ -38,6 +38,36 @@ describe('Login form', () => {
     expect(subtitle?.querySelector('.product-name')?.textContent).toBe('Dr booking');
   });
 
+  // The email field inherited the page's RTL direction in Arabic, so a long address was shown from its end with the
+  // start cut off, while English showed the start. Everything typed here is a non-Arabic value, so the fields carry
+  // their own direction and do not depend on the interface language.
+  it('keeps the fields that hold non-Arabic values left to right, in both locales', async () => {
+    const directions = (host: HTMLElement): (string | null)[] =>
+      [...host.querySelectorAll('input')].map((input) => input.getAttribute('dir'));
+
+    expect(directions(fixture.nativeElement as HTMLElement)).toEqual(['ltr', 'ltr']);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [...provideTestApi(), ...provideTestTranslations('ar'), provideHttpClientTesting()],
+    });
+    const arabic = TestBed.createComponent(Login);
+    arabic.detectChanges();
+    await tick();
+
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(directions(arabic.nativeElement as HTMLElement)).toEqual(['ltr', 'ltr']);
+  });
+
+  it('keeps the authenticator code field left to right as well', async () => {
+    const login = fixture.componentInstance as unknown as { step: { set(step: string): void } };
+    login.step.set('verify');
+    fixture.detectChanges();
+
+    const code = (fixture.nativeElement as HTMLElement).querySelector('input');
+    expect(code?.getAttribute('dir')).toBe('ltr');
+  });
+
   it('says what is missing on the field itself, and sends nothing', async () => {
     form().submitCredentials();
     fixture.detectChanges();
