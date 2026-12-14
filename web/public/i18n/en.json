@@ -19,7 +19,8 @@
     "security": "Security"
   },
   "login": {
-    "subtitle": "Sign in to the {{platform}} super admin console",
+    "subtitleBefore": "Sign in to the ",
+    "subtitleAfter": " super admin console",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",

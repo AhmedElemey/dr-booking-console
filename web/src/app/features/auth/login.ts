@@ -44,7 +44,11 @@ type Step = 'credentials' | 'enrol' | 'verify';
         <form class="login-card" [formGroup]="form" (ngSubmit)="submitCredentials()" novalidate>
           <span class="shell-logo large" aria-hidden="true"><mat-icon>nightlight</mat-icon></span>
           <h1>{{ platform.name() }}</h1>
-          <p class="muted">{{ 'login.subtitle' | translate }}</p>
+          <p class="muted login-subtitle">
+            {{ 'login.subtitleBefore' | translate
+            }}<span class="product-name">{{ platform.name() }}</span
+            >{{ 'login.subtitleAfter' | translate }}
+          </p>
 
           <mat-form-field appearance="outline">
             <mat-label>{{ 'login.email' | translate }}</mat-label>
@@ -155,6 +159,25 @@ type Step = 'credentials' | 'enrol' | 'verify';
        top of that, so at 390px the card was wider than the screen and its rounded corners were cut off. */
     .login-card {
       box-sizing: border-box;
+    }
+
+    /* The subtitle names the platform, and the name is one word to the reader: at phone width it was breaking between
+       "Dr" and "booking", leaving "booking" alone on a line of its own. */
+    .product-name {
+      white-space: nowrap;
+    }
+
+    /* At 390px, where the Arabic subtitle is longest, the line has to hold the whole sentence: 16px needed 323px of a
+       294px card. */
+    .login-subtitle {
+      font-size: 14px;
+    }
+
+    /* The submit button's focus was a tinted state layer, which on a filled button is the same purple as the button:
+       nothing to see. The language button next to it shows its focus, so both now carry the same ring. */
+    .login-page button:focus-visible {
+      outline: 3px solid var(--c-brand);
+      outline-offset: 2px;
     }
   `,
 })
