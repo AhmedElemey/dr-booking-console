@@ -137,6 +137,7 @@
   },
   "validation": {
     "required": "This field is required.",
+    "passwordLength": "The password needs at least 12 characters.",
     "slug": "Lowercase letters, digits and single hyphens, up to 40 characters.",
     "phone": "Enter a phone number like +201000000000.",
     "domain": "Enter a domain like smilecare.example.",

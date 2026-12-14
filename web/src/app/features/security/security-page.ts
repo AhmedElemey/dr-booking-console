@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { AbstractControl, FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -166,7 +167,12 @@ type Pending = 'recovery' | 'reset';
               [(ngModel)]="password.current"
               name="current"
               autocomplete="current-password"
+              required
+              #currentCtrl="ngModel"
             />
+            @if (currentCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'security.code' | translate }}</mat-label>
@@ -178,7 +184,12 @@ type Pending = 'recovery' | 'reset';
               [(ngModel)]="password.code"
               name="passwordCode"
               autocomplete="one-time-code"
+              required
+              #codeCtrl="ngModel"
             />
+            @if (codeCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'security.newPassword' | translate }}</mat-label>
@@ -189,7 +200,13 @@ type Pending = 'recovery' | 'reset';
               [(ngModel)]="password.next"
               name="next"
               autocomplete="new-password"
+              required
+              minlength="12"
+              #nextCtrl="ngModel"
             />
+            @if (nextCtrl.hasError('minlength') || nextCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.passwordLength' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'security.confirmPassword' | translate }}</mat-label>
@@ -200,9 +217,14 @@ type Pending = 'recovery' | 'reset';
               [(ngModel)]="password.confirm"
               name="confirm"
               autocomplete="new-password"
+              required
+              #confirmCtrl="ngModel"
+              [errorStateMatcher]="mismatchMatcher"
             />
             @if (mismatch()) {
-              <mat-hint>{{ 'security.mismatch' | translate }}</mat-hint>
+              <mat-error>{{ 'security.mismatch' | translate }}</mat-error>
+            } @else if (confirmCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
             }
           </mat-form-field>
           <button mat-flat-button type="submit" [disabled]="busy() || !passwordComplete()">
@@ -265,6 +287,12 @@ export class SecurityPage {
   protected readonly mismatch = computed(
     () => this.password.confirm.length > 0 && this.password.next !== this.password.confirm,
   );
+
+  /** QA N-07: the mismatch used to be a hint under a field that still looked valid; it is an error now. */
+  protected readonly mismatchMatcher: ErrorStateMatcher = {
+    isErrorState: (control: AbstractControl | null) =>
+      this.mismatch() || !!(control && control.invalid && (control.dirty || control.touched)),
+  };
 
   constructor() {
     void this.load();

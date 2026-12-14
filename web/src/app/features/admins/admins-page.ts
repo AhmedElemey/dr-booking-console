@@ -63,7 +63,21 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
         <div class="member-form">
           <mat-form-field appearance="outline">
             <mat-label>{{ 'admins.email' | translate }}</mat-label>
-            <input matInput type="email" dir="ltr" [(ngModel)]="draft.email" name="email" />
+            <input
+              matInput
+              type="email"
+              dir="ltr"
+              [(ngModel)]="draft.email"
+              name="email"
+              required
+              email
+              #emailCtrl="ngModel"
+            />
+            @if (emailCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            } @else if (emailCtrl.hasError('email')) {
+              <mat-error>{{ 'validation.email' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'admins.name' | translate }}</mat-label>
@@ -78,7 +92,12 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
               [(ngModel)]="draft.phone"
               name="phone"
               placeholder="+201000000000"
+              required
+              #phoneCtrl="ngModel"
             />
+            @if (phoneCtrl.hasError('required')) {
+              <mat-error>{{ 'validation.required' | translate }}</mat-error>
+            }
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'admins.password' | translate }}</mat-label>
@@ -89,8 +108,15 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
               [(ngModel)]="draft.password"
               name="password"
               autocomplete="new-password"
+              required
+              minlength="12"
+              #passwordCtrl="ngModel"
             />
-            <mat-hint>{{ 'admins.passwordHint' | translate }}</mat-hint>
+            @if (passwordCtrl.hasError('minlength')) {
+              <mat-error>{{ 'validation.passwordLength' | translate }}</mat-error>
+            } @else {
+              <mat-hint>{{ 'admins.passwordHint' | translate }}</mat-hint>
+            }
           </mat-form-field>
         </div>
         <button mat-flat-button type="submit" [disabled]="saving() || !draftComplete()">
