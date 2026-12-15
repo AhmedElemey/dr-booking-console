@@ -1108,6 +1108,13 @@ mat-icon {
     background: #f3f3f7;
     color: #5a5a68;
   }
+  // QA C-27: a switch the answer does not carry is neither on nor off, so it must not borrow either colour. Amber with
+  // a dashed edge, which no state on this page uses.
+  &.unknown-chip {
+    background: #fff7e0;
+    color: #7a5b00;
+    border: 1px dashed #c9a227;
+  }
 }
 .member-form {
   display: flex;

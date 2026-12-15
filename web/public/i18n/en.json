@@ -252,7 +252,9 @@
     "backToClinics": "Back to clinics",
     "adminScopeHint": "The clinic-admin flag is set for {{name}} only.",
     "membersEmpty": "No one is on this clinic's team yet.",
-    "memberAdminChanged": "Clinic admin updated."
+    "memberAdminChanged": "Clinic admin updated.",
+    "unknown": "Unknown",
+    "unknownHint": "The clinic's answer did not include this switch."
   },
   "tabs": {
     "features": "Features",

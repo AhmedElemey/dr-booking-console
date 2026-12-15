@@ -20,6 +20,7 @@ import {
   ClinicFeatures,
   ClinicMember,
   FeatureDefinition,
+  FeatureValue,
   Specialty,
 } from '../../core/api/models';
 import { errorCode } from '../../core/http/error-codes';
@@ -84,20 +85,27 @@ import { localized } from '../../core/i18n/localized';
                   <div class="feature-text">
                     <strong>{{ featureName(feature) }}</strong>
                     <small>{{ featureDescription(feature) }}</small>
-                    <small class="status-chip" [class.off]="!valueOf(feature.key).effective">
-                      {{
-                        (valueOf(feature.key).effective ? 'clinic.on' : 'clinic.off') | translate
-                      }}
-                      @if (valueOf(feature.key).hasOverride) {
-                        · {{ 'clinic.overridden' | translate }}
+                    <!-- QA C-27: a key the answer does not carry is unknown, not off. Drawing it as Off said the clinic
+                         had turned it off when nobody had said anything about it. -->
+                    @if (valueOf(feature.key); as value) {
+                      <small class="status-chip" [class.off]="!value.effective">
+                        {{ (value.effective ? 'clinic.on' : 'clinic.off') | translate }}
+                        @if (value.hasOverride) {
+                          · {{ 'clinic.overridden' | translate }}
+                        }
+                      </small>
+                      @if (value.platform) {
+                        <small class="muted">{{ 'clinic.platformHint' | translate }}</small>
                       }
-                    </small>
-                    @if (valueOf(feature.key).platform) {
-                      <small class="muted">{{ 'clinic.platformHint' | translate }}</small>
+                    } @else {
+                      <small class="status-chip unknown-chip">{{
+                        'clinic.unknown' | translate
+                      }}</small>
+                      <small class="muted">{{ 'clinic.unknownHint' | translate }}</small>
                     }
                   </div>
                   <div class="actions">
-                    @if (valueOf(feature.key).platform) {
+                    @if (valueOf(feature.key)?.platform) {
                       <!-- A platform key is one answer for every clinic: a switch here would be refused. -->
                       <small class="status-chip platform-chip">{{
                         'clinic.platform' | translate
@@ -380,15 +388,19 @@ export class ClinicPage {
     };
   }
 
-  protected valueOf(key: string): { effective: boolean; hasOverride: boolean; platform: boolean } {
-    return (
-      this.features()?.features[key] ?? { effective: false, hasOverride: false, platform: false }
-    );
+  /**
+   * The switch as the clinic's answer carries it, or null when it carries no entry for this key. Null is not "off": the
+   * page says unknown instead of guessing (QA C-27).
+   */
+  protected valueOf(key: string): FeatureValue | null {
+    return this.features()?.features[key] ?? null;
   }
 
   protected async setOverride(key: string, value: boolean | null): Promise<void> {
-    // The page never offers a switch for a platform key, and this keeps a stray call from asking for one.
-    if (this.valueOf(key).platform) return;
+    // The page never offers a switch for a platform key, and this keeps a stray call from asking for one. A key with no
+    // entry at all is not a platform key: the supervisor may still set it, and the answer that comes back says what it
+    // is now.
+    if (this.valueOf(key)?.platform) return;
     await this.save({ features: { [key]: value } });
   }
 

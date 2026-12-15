@@ -252,7 +252,9 @@
     "backToClinics": "العودة إلى العيادات",
     "adminScopeHint": "صفة مدير العيادة تُضبط لعيادة {{name}} وحدها.",
     "membersEmpty": "لا يوجد أحد في فريق هذه العيادة بعد.",
-    "memberAdminChanged": "تم تحديث صفة مدير العيادة."
+    "memberAdminChanged": "تم تحديث صفة مدير العيادة.",
+    "unknown": "غير معروفة",
+    "unknownHint": "ردّ العيادة لم يتضمّن هذا المفتاح."
   },
   "tabs": {
     "features": "الميزات",
