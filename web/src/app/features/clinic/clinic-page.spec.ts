@@ -318,6 +318,58 @@ describe('ClinicPage', () => {
   // had, and says the new one is the default.
   // QA C-16: the trail was read as its first fifty entries with no way to move, so a clinic with more history had the
   // older part invisible from the console.
+  // QA C-22: the audit reads are quiet at the interceptor, so a page turn that fails has to be said here.
+  it('reports a page turn that fails, once, and keeps the page it was showing', async () => {
+    const page = await open([
+      {
+        id: 'a1',
+        at: '2026-12-01T10:00:00Z',
+        actor: 'owner@console.test',
+        action: 'clinic.updated',
+        clinicId: CLINIC_ID,
+        details: {},
+      },
+    ]);
+    expect(page.textContent).toContain('Clinic updated');
+
+    const component = fixture.componentInstance as unknown as {
+      turnAudit(event: { pageIndex: number; pageSize: number; length: number }): void;
+    };
+    component.turnAudit({ pageIndex: 1, pageSize: 50, length: 120 });
+    await tick();
+    http
+      .expectOne((r) => r.url.includes('/console/audit') && r.params.get('page') === '2')
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    await tick();
+
+    expect(toasts.length).toBe(1);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Clinic updated');
+  });
+
+  // The whole backend down is one situation, so it gets one sentence, not one per read.
+  it('says one thing when every read on the page fails', async () => {
+    fixture.componentRef.setInput('id', CLINIC_ID);
+    fixture.detectChanges();
+    await tick();
+    http
+      .expectOne((r) => r.url.endsWith('/console/feature-catalog'))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    await tick();
+    http
+      .expectOne((r) => r.url.includes('/console/audit'))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    await tick();
+
+    expect(toasts.length).toBe(1);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('This clinic does not exist');
+  });
+
   it('pages through the audit trail instead of stopping at the first fifty', async () => {
     const page = await open();
     expect(page.querySelector('mat-paginator')).toBeTruthy();

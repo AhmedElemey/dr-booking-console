@@ -420,11 +420,19 @@ export class ClinicPage {
 
   /** The page of the trail the page is showing: what a switch change re-reads, and what the paginator moves. */
   private async loadAudit(): Promise<void> {
-    const page = await firstValueFrom(
-      this.api.audit(this.id(), this.auditPage(), this.auditPageSize),
-    );
-    this.audit.set(page.items);
-    this.auditTotal.set(page.totalCount);
+    try {
+      const page = await firstValueFrom(
+        this.api.audit(this.id(), this.auditPage(), this.auditPageSize),
+      );
+      this.audit.set(page.items);
+      this.auditTotal.set(page.totalCount);
+    } catch (error) {
+      // These reads are quiet at the interceptor (QA C-22), so a page turn that fails has to be said here: without
+      // this, a failed turn looked like an empty page and the rejection went nowhere.
+      if (errorCode(error) !== 'NOT_FOUND') {
+        this.toast.error(error);
+      }
+    }
   }
 
   protected turnAudit(event: PageEvent): void {
@@ -434,6 +442,14 @@ export class ClinicPage {
 
   private async load(id: string): Promise<void> {
     this.loading.set(true);
+    // One load is one situation. With the backend down every read here fails at once, and the supervisor needs one
+    // sentence about it, not one per read (QA C-22).
+    let reported = false;
+    const report = (error: unknown): void => {
+      if (reported) return;
+      reported = true;
+      this.toast.error(error);
+    };
     try {
       // The catalog and this clinic's switches are what the page is for: without them there is nothing to show.
       const [catalog, features] = await Promise.all([
@@ -448,7 +464,7 @@ export class ClinicPage {
       if (errorCode(error) === 'NOT_FOUND') {
         this.notFound.set(true);
       } else {
-        this.toast.error(error);
+        report(error);
       }
     } finally {
       this.loading.set(false);
@@ -465,7 +481,7 @@ export class ClinicPage {
     } else if (errorCode(audit.reason) !== 'NOT_FOUND') {
       // These reads opt out of the global toast (QA C-22), so the page is what reports them: once, and never for a
       // clinic that does not exist, which the block below already says.
-      this.toast.error(audit.reason);
+      report(audit.reason);
     }
     if (clinic.status === 'fulfilled') {
       this.clinic.set(clinic.value);
@@ -473,7 +489,7 @@ export class ClinicPage {
       // The id in the URL is not a clinic: say so instead of drawing an empty page (QA C-18).
       this.notFound.set(true);
     } else {
-      this.toast.error(clinic.reason);
+      report(clinic.reason);
     }
   }
 }
