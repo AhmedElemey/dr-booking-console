@@ -18,9 +18,9 @@ import {
   AuditEntry,
   Clinic,
   ClinicFeatures,
+  ClinicMember,
   FeatureDefinition,
   Specialty,
-  TeamMember,
 } from '../../core/api/models';
 import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
@@ -182,9 +182,16 @@ import { localized } from '../../core/i18n/localized';
       >
         {{ 'clinic.addMember' | translate }}
       </button>
-      @if (added().length > 0) {
+      <!-- QA C-25: the team was the people this session had added and nothing else, so a flag granted long before the
+           page was opened was invisible and could not be changed. The list is the clinic's team as the API holds it. -->
+      @if (members().length === 0) {
+        <!-- Only once the team has been read: before that, an empty team and an unread one look the same. -->
+        @if (memberRead()) {
+          <p class="muted">{{ 'clinic.membersEmpty' | translate }}</p>
+        }
+      } @else {
         <ul class="member-list">
-          @for (person of added(); track person.id) {
+          @for (person of members(); track person.userId) {
             <li>
               <strong>{{ person.fullName || person.phone }}</strong>
               <span class="muted"
@@ -194,14 +201,23 @@ import { localized } from '../../core/i18n/localized';
                 <span class="member-specialty">{{ specialty }}</span>
               }
               <mat-checkbox
-                [checked]="person.isAdmin ?? false"
+                [checked]="person.isClinicAdmin"
                 (change)="setAdmin(person, $event)"
-                [name]="'memberAdmin-' + person.id"
+                [name]="'memberAdmin-' + person.userId"
                 >{{ 'clinic.memberIsAdmin' | translate }}</mat-checkbox
               >
             </li>
           }
         </ul>
+        <mat-paginator
+          class="members-paginator"
+          [length]="memberTotal()"
+          [pageSize]="memberPageSize()"
+          [pageIndex]="memberPage() - 1"
+          [pageSizeOptions]="[20, 50]"
+          (page)="turnMembers($event)"
+          [attr.aria-label]="'clinic.teamTitle' | translate"
+        />
         <p class="muted">
           {{ 'clinic.adminScopeHint' | translate: { name: clinic() ? name(clinic()!) : '' } }}
         </p>
@@ -242,6 +258,7 @@ import { localized } from '../../core/i18n/localized';
       <!-- QA C-16: the trail was read as its first fifty entries and nothing else, so a clinic with more history had the
            older part invisible from the console. -->
       <mat-paginator
+        class="audit-paginator"
         [length]="auditTotal()"
         [pageSize]="auditPageSize"
         [pageIndex]="auditPage() - 1"
@@ -270,10 +287,20 @@ export class ClinicPage {
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
 
-  /** The person being added to this clinic, and the ones added since the page opened. */
+  /** The person being added to this clinic, and the clinic's team as the API lists it. */
   protected member = emptyMember();
   protected readonly adding = signal(false);
-  protected readonly added = signal<TeamMember[]>([]);
+  protected readonly members = signal<ClinicMember[]>([]);
+  protected readonly memberTotal = signal(0);
+  protected readonly memberPage = signal(1);
+  protected readonly memberPageSize = signal(20);
+  /** Whether the team has been read at all, so an unread team is not drawn as an empty one. */
+  protected readonly memberRead = signal(false);
+  /**
+   * The specialty of a doctor this page created. The team list carries no specialty and the answer to the add does, so
+   * the row it produced can still say what the profile was created with.
+   */
+  private readonly createdSpecialties = signal<Record<string, string>>({});
   protected readonly specialties = signal<Specialty[]>([]);
   protected readonly specialtiesFailed = signal(false);
 
@@ -310,12 +337,13 @@ export class ClinicPage {
   }
 
   /**
-   * The specialty of a doctor the page has just added, named from the list the picker used. The answer carries its id,
-   * so the row can say which specialty the profile was created with instead of leaving the reader to guess.
+   * The specialty of a doctor the page has just added, named from the list the picker used. The answer to the add
+   * carries its id, so the row it produced can say which specialty the profile was created with.
    */
-  protected specialtyName(person: TeamMember): string | null {
-    if (!person.specialtyId) return null;
-    return this.specialties().find((s) => s.id === person.specialtyId)?.name ?? null;
+  protected specialtyName(person: ClinicMember): string | null {
+    const id = this.createdSpecialties()[person.userId];
+    if (!id) return null;
+    return this.specialties().find((s) => s.id === id)?.name ?? null;
   }
 
   /** A switch's name as the catalog has it; a key the catalog no longer lists is shown as it was written. */
@@ -363,7 +391,7 @@ export class ClinicPage {
     await this.save({ features: { [key]: value } });
   }
 
-  protected roleLabel(person: TeamMember): string {
+  protected roleLabel(person: ClinicMember): string {
     return person.role === 'Doctor' ? 'clinic.roleDoctor' : 'clinic.roleStaff';
   }
 
@@ -403,9 +431,17 @@ export class ClinicPage {
           isAdmin: m.isAdmin,
         }),
       );
-      this.added.update((list) => [created, ...list]);
       this.member = emptyMember();
       this.toast.success('clinic.memberAdded');
+      if (created.specialtyId) {
+        this.createdSpecialties.update((map) => ({ ...map, [created.id]: created.specialtyId! }));
+      }
+      // The team is the API's list, so it is read again rather than patched by hand. The API lists a clinic's team
+      // oldest first, so the person just added is on the last page (QA C-25).
+      this.memberPage.set(
+        Math.max(1, Math.ceil((this.memberTotal() + 1) / this.memberPageSize())),
+      );
+      await this.loadMembers();
       // The backend writes the addition into the clinic's audit trail, and this page shows that trail: without this it
       // kept the copy it read when the page opened (QA C-13).
       await this.loadAudit();
@@ -421,21 +457,29 @@ export class ClinicPage {
    * Grant or revoke the clinic-admin flag on one membership. The flag lives on the membership, not on the person, so the
    * clinic this page is showing is always named on the call: a person who belongs to two clinics cannot have the flag
    * moved in the one nobody is looking at (QA C-24).
+   *
+   * The call is quiet at the interceptor (QA C-25) so a refusal is not said twice: it is said once, here, with the
+   * reason the API gave, and the box the supervisor ticked is put back to what the server still holds. A success is
+   * said out loud like every other change on this page: the flag is the clinic's money permission.
    */
-  protected async setAdmin(person: TeamMember, change: MatCheckboxChange): Promise<void> {
+  protected async setAdmin(person: ClinicMember, change: MatCheckboxChange): Promise<void> {
     try {
       const updated = await firstValueFrom(
-        this.api.setMemberAdmin(person.id, change.checked, this.id()),
+        this.api.setMemberAdmin(person.userId, change.checked, this.id()),
       );
-      this.added.update((list) =>
-        list.map((row) => (row.id === updated.id ? { ...row, isAdmin: updated.isAdmin } : row)),
+      const isAdmin = updated.isAdmin ?? change.checked;
+      this.members.update((list) =>
+        list.map((row) => (row.userId === updated.id ? { ...row, isClinicAdmin: isAdmin } : row)),
       );
-      change.source.checked = updated.isAdmin ?? change.checked;
+      change.source.checked = isAdmin;
       this.toast.success('clinic.memberAdminChanged');
+      // The flag is the clinic's money permission, so the backend writes the change into the clinic's trail and this
+      // page shows that trail.
+      await this.loadAudit();
     } catch (error) {
       // The list tracks the person, so this same box is reused and the model alone would leave it ticked after a
       // refusal: the box itself is put back to the value the server still holds.
-      change.source.checked = person.isAdmin ?? false;
+      change.source.checked = person.isClinicAdmin;
       this.toast.error(error);
     }
   }
@@ -466,6 +510,32 @@ export class ClinicPage {
         this.toast.error(error);
       }
     }
+  }
+
+  /** The page of the team the page is showing: what the paginator moves, and what an add re-reads. */
+  private async loadMembers(): Promise<void> {
+    try {
+      const page = await firstValueFrom(
+        this.api.clinicMembers(this.id(), this.memberPage(), this.memberPageSize()),
+      );
+      this.members.set(page.items);
+      this.memberTotal.set(page.totalCount);
+    } catch (error) {
+      // Quiet at the interceptor like the other reads here (QA C-22), so a failed read is said here, once.
+      if (errorCode(error) !== 'NOT_FOUND') {
+        this.toast.error(error);
+      }
+    } finally {
+      this.memberRead.set(true);
+    }
+  }
+
+  protected turnMembers(event: PageEvent): void {
+    // The size the supervisor picked is the size that is asked for: the paginator's row count is a choice, not
+    // decoration.
+    this.memberPageSize.set(event.pageSize);
+    this.memberPage.set(event.pageIndex + 1);
+    void this.loadMembers();
   }
 
   protected turnAudit(event: PageEvent): void {
@@ -510,10 +580,11 @@ export class ClinicPage {
       this.loading.set(false);
     }
 
-    // The audit trail and the clinic's own row are secondary: one of them failing must not blank the switches.
-    const [audit, clinic] = await Promise.allSettled([
+    // The team, the audit trail and the clinic's own row are secondary: one failing must not blank the switches.
+    const [audit, clinic, team] = await Promise.allSettled([
       firstValueFrom(this.api.audit(id, 1)),
       firstValueFrom(this.api.clinic(id)),
+      firstValueFrom(this.api.clinicMembers(id, this.memberPage(), this.memberPageSize())),
     ]);
     if (audit.status === 'fulfilled') {
       this.audit.set(audit.value.items);
@@ -530,6 +601,14 @@ export class ClinicPage {
       this.notFound.set(true);
     } else {
       report(clinic.reason);
+    }
+    if (team.status === 'fulfilled') {
+      this.members.set(team.value.items);
+      this.memberTotal.set(team.value.totalCount);
+      this.memberRead.set(true);
+    } else if (errorCode(team.reason) !== 'NOT_FOUND') {
+      // A clinic that does not exist is said by the block above; anything else is said here, once for the page.
+      report(team.reason);
     }
   }
 }

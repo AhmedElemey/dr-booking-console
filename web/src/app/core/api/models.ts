@@ -90,6 +90,20 @@ export interface TeamMember {
   specialtyId?: string | null;
 }
 
+/**
+ * One person on a clinic's team, as the admin surface lists them: the role and the admin flag are the membership's, the
+ * name, phone and active state are the account's. The person is named by `userId`, which is what the admin call takes.
+ */
+export interface ClinicMember {
+  userId: string;
+  role: 'ClinicStaff' | 'Doctor';
+  fullName: string | null;
+  phone: string;
+  isActive: boolean;
+  isClinicAdmin: boolean;
+  doctorId: string | null;
+}
+
 /** One switch, as the clinic has it now and whether that is an override or the platform default. */
 export interface FeatureValue {
   effective: boolean;

@@ -10,6 +10,7 @@ import {
   ClinicFilters,
   ClinicDraft,
   ClinicFeatures,
+  ClinicMember,
   ClinicReference,
   ConsoleChallenge,
   ConsoleEnrolment,
@@ -179,11 +180,29 @@ export class ConsoleApi {
   }
 
   /**
+   * The clinic's team as the API holds it, paged: every member of this clinic, not only the people this session added,
+   * so a flag granted before the page was opened is visible and settable (QA C-25).
+   */
+  clinicMembers(clinicId: string, page: number, pageSize = 20): Observable<Page<ClinicMember>> {
+    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    return this.http.get<Page<ClinicMember>>(apiUrl(`/admin/clinics/${clinicId}/users`), {
+      params,
+      context: QUIET,
+    });
+  }
+
+  /**
    * Grant or revoke the clinic-admin flag on one membership. `clinicId` is always sent: the flag lives on the membership
    * and a person can hold more than one, so the backend is told which clinic this is about rather than left to pick.
+   * Quiet at the interceptor, like the reads the page reports itself: a refusal is said once, by the page, with the
+   * reason the API gave, instead of the interceptor's sentence on top of the page's (QA C-25).
    */
   setMemberAdmin(userId: string, isAdmin: boolean, clinicId: string): Observable<TeamMember> {
-    return this.http.patch<TeamMember>(apiUrl(`/admin/users/${userId}/admin`), { isAdmin, clinicId });
+    return this.http.patch<TeamMember>(
+      apiUrl(`/admin/users/${userId}/admin`),
+      { isAdmin, clinicId },
+      { context: QUIET },
+    );
   }
 
   /** The real specialty list a doctor must belong to, named in the language the page is showing. */
