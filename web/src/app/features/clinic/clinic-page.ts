@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -194,8 +194,8 @@ import { localized } from '../../core/i18n/localized';
                 <span class="member-specialty">{{ specialty }}</span>
               }
               <mat-checkbox
-                [ngModel]="person.isAdmin ?? false"
-                (ngModelChange)="setAdmin(person, $event)"
+                [checked]="person.isAdmin ?? false"
+                (change)="setAdmin(person, $event)"
                 [name]="'memberAdmin-' + person.id"
                 >{{ 'clinic.memberIsAdmin' | translate }}</mat-checkbox
               >
@@ -422,20 +422,20 @@ export class ClinicPage {
    * clinic this page is showing is always named on the call: a person who belongs to two clinics cannot have the flag
    * moved in the one nobody is looking at (QA C-24).
    */
-  protected async setAdmin(person: TeamMember, isAdmin: boolean): Promise<void> {
+  protected async setAdmin(person: TeamMember, change: MatCheckboxChange): Promise<void> {
     try {
       const updated = await firstValueFrom(
-        this.api.setMemberAdmin(person.id, isAdmin, this.id()),
+        this.api.setMemberAdmin(person.id, change.checked, this.id()),
       );
       this.added.update((list) =>
         list.map((row) => (row.id === updated.id ? { ...row, isAdmin: updated.isAdmin } : row)),
       );
+      change.source.checked = updated.isAdmin ?? change.checked;
       this.toast.success('clinic.memberAdminChanged');
     } catch (error) {
-      // The checkbox moved already: put it back where the server says it still is.
-      this.added.update((list) =>
-        list.map((row) => (row.id === person.id ? { ...row, isAdmin: person.isAdmin } : row)),
-      );
+      // The list tracks the person, so this same box is reused and the model alone would leave it ticked after a
+      // refusal: the box itself is put back to the value the server still holds.
+      change.source.checked = person.isAdmin ?? false;
       this.toast.error(error);
     }
   }

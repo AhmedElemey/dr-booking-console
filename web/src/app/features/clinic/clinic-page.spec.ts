@@ -493,7 +493,7 @@ describe('ClinicPage', () => {
       specialtiesFailed: () => boolean;
       setAdmin: (
         person: { id: string; phone: string; fullName: string; role: string; isAdmin?: boolean | null },
-        isAdmin: boolean,
+        change: { checked: boolean; source: { checked: boolean } },
       ) => Promise<void>;
       added: () => { id: string; isAdmin?: boolean | null }[];
     }
@@ -577,9 +577,10 @@ describe('ClinicPage', () => {
       await adding;
       await tick();
 
+      const box = { checked: true, source: { checked: true } };
       const setting = form.setAdmin(
         { id: 'u3', phone: '+201000000784', fullName: 'Reception three', role: 'ClinicStaff', isAdmin: false },
-        true,
+        box,
       );
       const patch = http.expectOne(
         (r) => r.url.endsWith('/admin/users/u3/admin') && r.method === 'PATCH',
@@ -596,6 +597,43 @@ describe('ClinicPage', () => {
       await setting;
 
       expect(form.added()[0].isAdmin).toBe(true);
+    });
+
+    // His review of this PR: the list tracks the person, so the same box is reused and the model alone left it ticked
+    // after the server refused. The box itself is put back, and the refusal is said out loud.
+    it('unticks the box and says so when the server refuses the flag', async () => {
+      await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000785';
+      form.member.fullName = 'Reception four';
+      form.member.role = 'ClinicStaff';
+      const adding = form.addMember();
+      http
+        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
+        .flush({
+          id: 'u4',
+          phone: '+201000000785',
+          fullName: 'Reception four',
+          role: 'ClinicStaff',
+          isAdmin: false,
+        });
+      await flushTrail();
+      await adding;
+      await tick();
+
+      const box = { checked: true, source: { checked: true } };
+      const setting = form.setAdmin(
+        { id: 'u4', phone: '+201000000785', fullName: 'Reception four', role: 'ClinicStaff', isAdmin: false },
+        box,
+      );
+      http
+        .expectOne((r) => r.url.endsWith('/admin/users/u4/admin') && r.method === 'PATCH')
+        .error(new ProgressEvent('error'), { status: 403, statusText: 'Forbidden' });
+      await setting;
+
+      expect(box.source.checked).toBe(false);
+      expect(toasts.length).toBe(1);
+      expect(form.added()[0].isAdmin).toBe(false);
     });
 
     it('cannot be submitted without a specialty', async () => {
