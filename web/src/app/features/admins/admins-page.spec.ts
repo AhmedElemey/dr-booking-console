@@ -73,10 +73,10 @@ describe('AdminsPage', () => {
     }
   });
 
-  async function open(): Promise<HTMLElement> {
+  async function open(payload: object = admins): Promise<HTMLElement> {
     fixture.detectChanges();
     await tick();
-    http.expectOne((r) => r.url.endsWith('/console/admins')).flush(admins);
+    http.expectOne((r) => r.url.endsWith('/console/admins')).flush(payload);
     await tick();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -93,6 +93,45 @@ describe('AdminsPage', () => {
     expect(text).toContain('Not set up yet');
     expect(text).toContain('9');
     expect(text).toContain('Deactivated');
+  });
+
+  // QA C-28: an admin with no name and no email is shown by their number, and a number is left-to-right whatever the
+  // page is, or its leading plus reads at the end of it in Arabic.
+  it('keeps the number it falls back to left-to-right, and only there', async () => {
+    const page = await open({
+      currentAdminId: 'admin-1',
+      admins: [
+        {
+          id: 'admin-9',
+          email: null,
+          phone: '+201000000009',
+          fullName: null,
+          isActive: true,
+          createdAt: '2026-12-04T10:00:00Z',
+          authenticatorEnabledAt: null,
+          recoveryCodesLeft: 0,
+        },
+        {
+          id: 'admin-1',
+          email: 'owner@console.test',
+          phone: '+201000000001',
+          fullName: 'Owner',
+          isActive: true,
+          createdAt: '2026-12-01T10:00:00Z',
+          authenticatorEnabledAt: '2026-12-01T10:05:00Z',
+          recoveryCodesLeft: 9,
+        },
+      ],
+    });
+
+    const rows = [...page.querySelectorAll('.admin-row:not(.admin-row-head)')];
+    const nameless = rows[0].querySelector('.admin-identity strong');
+    expect(nameless?.textContent?.trim()).toBe('+201000000009');
+    expect(nameless?.getAttribute('dir')).toBe('ltr');
+    // A row with a name keeps the page's direction on its heading.
+    expect(rows[1].querySelector('.admin-identity strong')?.getAttribute('dir')).toBeNull();
+    // The phone column is its own element either way.
+    expect(rows[0].querySelectorAll('[dir="ltr"]').length).toBeGreaterThan(0);
   });
 
   it('offers no deactivate button on the account that is signed in', async () => {
