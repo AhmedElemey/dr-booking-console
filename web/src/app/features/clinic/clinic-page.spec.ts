@@ -696,6 +696,10 @@ describe('ClinicPage', () => {
       // The flag the doctor already holds is what the box shows, without anyone adding them again.
       const box = rows[0].querySelector('input[type="checkbox"]') as HTMLInputElement | null;
       expect(box?.checked).toBe(true);
+
+      // QA C-28: the number keeps its own direction, or the plus reads at the end of it in Arabic.
+      expect(rows[0].querySelector('[dir="ltr"]')?.textContent?.trim()).toBe('+201000000780');
+      expect(rows[1].querySelector('[dir="ltr"]')?.textContent?.trim()).toBe('+201000000784');
     });
 
     it('says the team is empty instead of leaving the section blank', async () => {

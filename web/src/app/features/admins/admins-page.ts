@@ -144,7 +144,11 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
         @for (admin of admins(); track admin.id) {
           <div class="admin-row">
             <span class="admin-identity">
-              <strong>{{ admin.fullName || admin.email || admin.phone }}</strong>
+              <!-- QA C-28: the fallback for an admin with no name and no email is their number, and a number keeps its
+                   own direction. -->
+              <strong [attr.dir]="admin.fullName || admin.email ? null : 'ltr'">{{
+                admin.fullName || admin.email || admin.phone
+              }}</strong>
               <small class="muted" dir="ltr">{{ admin.email }}</small>
               @if (admin.id === currentAdminId()) {
                 <small class="status-chip">{{ 'admins.you' | translate }}</small>

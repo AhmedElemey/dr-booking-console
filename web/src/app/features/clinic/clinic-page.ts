@@ -201,9 +201,15 @@ import { localized } from '../../core/i18n/localized';
         <ul class="member-list">
           @for (person of members(); track person.userId) {
             <li>
-              <strong>{{ person.fullName || person.phone }}</strong>
+              <!-- The fallback for a person with no name is their number, and a number is left-to-right too. -->
+              <strong [attr.dir]="person.fullName ? null : 'ltr'">{{
+                person.fullName || person.phone
+              }}</strong>
+              <!-- QA C-28: a phone number is left-to-right whatever the page is. Without this the leading plus takes
+                   the paragraph's direction and reads at the end of the number in Arabic: 201000000011+ instead of
+                   +201000000011. The admins table already wraps its phones this way. -->
               <span class="muted"
-                >{{ person.phone }} · {{ roleLabel(person) | translate }}</span
+                ><span dir="ltr">{{ person.phone }}</span> · {{ roleLabel(person) | translate }}</span
               >
               @if (specialtyName(person); as specialty) {
                 <span class="member-specialty">{{ specialty }}</span>
