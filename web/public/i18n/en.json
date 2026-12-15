@@ -251,7 +251,8 @@
     "notFound": "This clinic does not exist. It may have been removed, or the link may be wrong.",
     "backToClinics": "Back to clinics",
     "adminScopeHint": "The clinic-admin flag is set for {{name}} only.",
-    "membersEmpty": "No one is on this clinic's team yet."
+    "membersEmpty": "No one is on this clinic's team yet.",
+    "memberAdminChanged": "Clinic admin updated."
   },
   "tabs": {
     "features": "Features",

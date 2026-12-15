@@ -71,7 +71,10 @@ describe('ClinicPage', () => {
         provideHttpClientTesting(),
         {
           provide: ToastService,
-          useValue: { success: () => undefined, error: (error: unknown) => toasts.push(error) },
+          useValue: {
+            success: (key: string) => toasts.push(key),
+            error: (error: unknown) => toasts.push(error),
+          },
         },
       ],
     });
@@ -691,8 +694,8 @@ describe('ClinicPage', () => {
 
       expect(form.members()[0].isClinicAdmin).toBe(true);
       expect(box.source.checked).toBe(true);
-      // The box the supervisor ticked is the answer; the refusal is the case that needs words.
-      expect(toasts.length).toBe(0);
+      // The flag is the clinic's money permission, so a change is confirmed like every other change on this page.
+      expect(toasts).toEqual(['clinic.memberAdminChanged']);
     });
 
     // His review of the flag: the list tracks the person, so the same box is reused and the model alone left it ticked
@@ -708,8 +711,10 @@ describe('ClinicPage', () => {
       await setting;
 
       expect(box.source.checked).toBe(false);
-      // The call is quiet at the interceptor, so this is the one message the supervisor sees.
+      // The call is quiet at the interceptor, so this is the one message the supervisor sees: no success, no second
+      // sentence on top of the page's.
       expect(toasts.length).toBe(1);
+      expect(toasts[0]).not.toBe('clinic.memberAdminChanged');
       expect(form.members()[0].isClinicAdmin).toBe(false);
     });
 

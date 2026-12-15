@@ -458,9 +458,9 @@ export class ClinicPage {
    * clinic this page is showing is always named on the call: a person who belongs to two clinics cannot have the flag
    * moved in the one nobody is looking at (QA C-24).
    *
-   * The call is quiet at the interceptor (QA C-25), so a refusal is said once, here, with the reason the API gave, and
-   * the box the supervisor ticked is put back to what the server still holds. A success needs no toast: the box is the
-   * answer.
+   * The call is quiet at the interceptor (QA C-25) so a refusal is not said twice: it is said once, here, with the
+   * reason the API gave, and the box the supervisor ticked is put back to what the server still holds. A success is
+   * said out loud like every other change on this page: the flag is the clinic's money permission.
    */
   protected async setAdmin(person: ClinicMember, change: MatCheckboxChange): Promise<void> {
     try {
@@ -472,6 +472,7 @@ export class ClinicPage {
         list.map((row) => (row.userId === updated.id ? { ...row, isClinicAdmin: isAdmin } : row)),
       );
       change.source.checked = isAdmin;
+      this.toast.success('clinic.memberAdminChanged');
       // The flag is the clinic's money permission, so the backend writes the change into the clinic's trail and this
       // page shows that trail.
       await this.loadAudit();
