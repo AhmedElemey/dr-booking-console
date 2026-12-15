@@ -287,6 +287,20 @@ describe('ClinicPage', () => {
     expect(
       [...(reports?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim()),
     ).toContain('Turn on');
+
+    // His review: the unknown chip took the On chip's green, so "unknown" read as "on". It has a class of its own and
+    // never wears the class that paints a state. The colours live in styles.scss, which the test build does not load,
+    // so what is guarded here is the markup contract the stylesheet keys off.
+    const unknownChip = reports?.querySelector('.unknown-chip');
+    expect(unknownChip?.classList.contains('off')).toBe(false);
+    const stateChips = [...page.querySelectorAll('.status-chip')].filter(
+      (chip) => !chip.classList.contains('unknown-chip') && !chip.classList.contains('platform-chip'),
+    );
+    expect(stateChips.length).toBeGreaterThan(0);
+    for (const chip of stateChips) expect(chip.classList.contains('unknown-chip')).toBe(false);
+
+
+
   });
 
   it('shows a platform key read-only, with the marker and no switches', async () => {
