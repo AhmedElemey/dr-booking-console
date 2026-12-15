@@ -527,20 +527,19 @@ describe('ClinicPage', () => {
     // QA C-24: the flag lives on the membership, so a doctor who owns the clinic can hold it too. The form used to
     // offer it only for a staff account, and the create carried null for a doctor.
     it('offers the clinic-admin flag to a doctor, and sends it', async () => {
-      const page = await open();
+      // The form is filled before the first change detection, so the doctor's row is what gets rendered.
       const form = fixture.componentInstance as unknown as Form;
       form.member.phone = '+201000000783';
       form.member.fullName = 'Dr Nour';
       form.member.role = 'Doctor';
       form.member.nameAr = 'نور';
       form.member.nameEn = 'Nour';
+      form.member.isAdmin = true;
+      const page = await open();
       const loading = form.roleChanged();
       http.expectOne((r) => r.url.endsWith('/specialties')).flush(specialties);
       await loading;
       form.member.specialtyId = 'sp-ent';
-      form.member.isAdmin = true;
-      await tick();
-      fixture.detectChanges();
 
       const boxes = [...page.querySelectorAll('mat-checkbox')];
       expect(boxes.some((box) => box.textContent?.includes('Clinic admin'))).toBe(true);
