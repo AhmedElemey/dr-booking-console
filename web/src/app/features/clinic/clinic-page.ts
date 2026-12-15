@@ -260,7 +260,7 @@ import { localized } from '../../core/i18n/localized';
       <mat-paginator
         class="audit-paginator"
         [length]="auditTotal()"
-        [pageSize]="auditPageSize"
+        [pageSize]="auditPageSize()"
         [pageIndex]="auditPage() - 1"
         [pageSizeOptions]="[50, 100]"
         (page)="turnAudit($event)"
@@ -283,7 +283,8 @@ export class ClinicPage {
   protected readonly audit = signal<AuditEntry[]>([]);
   protected readonly auditTotal = signal(0);
   protected readonly auditPage = signal(1);
-  protected readonly auditPageSize = 50;
+  /** The trail's page size: the paginator offers 50 and 100, so the choice is a value, not a constant. */
+  protected readonly auditPageSize = signal(50);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
 
@@ -499,7 +500,7 @@ export class ClinicPage {
   private async loadAudit(): Promise<void> {
     try {
       const page = await firstValueFrom(
-        this.api.audit(this.id(), this.auditPage(), this.auditPageSize),
+        this.api.audit(this.id(), this.auditPage(), this.auditPageSize()),
       );
       this.audit.set(page.items);
       this.auditTotal.set(page.totalCount);
@@ -539,6 +540,9 @@ export class ClinicPage {
   }
 
   protected turnAudit(event: PageEvent): void {
+    // QA C-26: the size the supervisor picked is the size that is asked for. It was a constant, so choosing 100 per
+    // page asked for 50 and the paginator claimed a hundred rows a page.
+    this.auditPageSize.set(event.pageSize);
     this.auditPage.set(event.pageIndex + 1);
     void this.loadAudit();
   }

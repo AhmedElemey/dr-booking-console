@@ -443,6 +443,26 @@ describe('ClinicPage', () => {
     expect(rows[0].textContent).toContain('owner@console.test');
   });
 
+  // QA C-26: the paginator offered 50 and 100 a page and the page asked for 50 either way, so the choice did nothing
+  // but relabel the list.
+  it('asks for the page size the supervisor picked', async () => {
+    const page = await open();
+    expect(page.querySelector('mat-paginator.audit-paginator')).toBeTruthy();
+
+    const component = fixture.componentInstance as unknown as {
+      turnAudit(event: { pageIndex: number; pageSize: number; length: number }): void;
+    };
+    component.turnAudit({ pageIndex: 0, pageSize: 100, length: 120 });
+    await tick();
+
+    const request = http.expectOne(
+      (r) => r.url.includes('/console/audit') && r.params.get('pageSize') === '100',
+    );
+    expect(request.request.params.get('page')).toBe('1');
+    request.flush({ ...emptyPage, pageSize: 100 });
+    await tick();
+  });
+
   it('shows a switch put back to default with its clinic, key, old value and the default it went to', async () => {
     const page = await open([
       {
