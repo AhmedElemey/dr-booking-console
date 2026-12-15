@@ -250,8 +250,8 @@
     "platformHint": "Set for the whole platform, not for this clinic.",
     "notFound": "This clinic does not exist. It may have been removed, or the link may be wrong.",
     "backToClinics": "Back to clinics",
-    "memberAdminChanged": "Clinic admin updated.",
-    "adminScopeHint": "The clinic-admin flag is set for {{name}} only."
+    "adminScopeHint": "The clinic-admin flag is set for {{name}} only.",
+    "membersEmpty": "No one is on this clinic's team yet."
   },
   "tabs": {
     "features": "Features",

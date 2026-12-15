@@ -87,8 +87,8 @@ describe('ClinicPage', () => {
     }
   });
 
-  /** Opens the page for CLINIC_ID and answers the four calls it makes. */
-  async function open(auditItems: unknown[] = []): Promise<HTMLElement> {
+  /** Opens the page for CLINIC_ID and answers the five calls it makes. */
+  async function open(auditItems: unknown[] = [], members: unknown[] = []): Promise<HTMLElement> {
     fixture.componentRef.setInput('id', CLINIC_ID);
     fixture.detectChanges();
     await tick();
@@ -105,6 +105,10 @@ describe('ClinicPage', () => {
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .flush({ id: CLINIC_ID, nameAr: 'عيادة', nameEn: 'Smile Care', city: 'Cairo' });
+    // The clinic's team as the API lists it, not the people this session added (QA C-25).
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .flush({ items: members, page: 1, pageSize: 20, totalCount: members.length });
     await tick();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -123,6 +127,9 @@ describe('ClinicPage', () => {
     http
       .expectOne((r) => r.url.includes('/console/audit'))
       .flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
@@ -153,6 +160,9 @@ describe('ClinicPage', () => {
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .flush({ id: CLINIC_ID, nameAr: 'عيادة', nameEn: 'Smile Care', city: 'Cairo' });
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .flush({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     await tick();
 
     expect(toasts.length).toBe(1);
@@ -168,6 +178,9 @@ describe('ClinicPage', () => {
     http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
     await tick();
     http.expectOne((r) => r.url.includes('/console/audit')).flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .flush({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
@@ -186,6 +199,9 @@ describe('ClinicPage', () => {
     http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
     await tick();
     http.expectOne((r) => r.url.includes('/console/audit')).flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .flush({ items: [], page: 1, pageSize: 20, totalCount: 0 });
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
@@ -379,6 +395,9 @@ describe('ClinicPage', () => {
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
       .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
     await tick();
 
     expect(toasts.length).toBe(1);
@@ -387,7 +406,7 @@ describe('ClinicPage', () => {
 
   it('pages through the audit trail instead of stopping at the first fifty', async () => {
     const page = await open();
-    expect(page.querySelector('mat-paginator')).toBeTruthy();
+    expect(page.querySelector('mat-paginator.audit-paginator')).toBeTruthy();
 
     const component = fixture.componentInstance as unknown as {
       turnAudit(event: { pageIndex: number; pageSize: number; length: number }): void;
@@ -477,6 +496,36 @@ describe('ClinicPage', () => {
       { id: 'sp-ent', name: 'ENT' },
     ];
 
+    /** A doctor already on the clinic, holding the flag, and a staff member who does not. */
+    const adminDoctor = {
+      userId: 'u8',
+      role: 'Doctor',
+      fullName: 'Dr Salma',
+      phone: '+201000000780',
+      isActive: true,
+      isClinicAdmin: true,
+      doctorId: 'd8',
+    };
+    const staffMember = {
+      userId: 'u3',
+      role: 'ClinicStaff',
+      fullName: 'Reception one',
+      phone: '+201000000784',
+      isActive: true,
+      isClinicAdmin: false,
+      doctorId: null,
+    };
+
+    interface Member {
+      userId: string;
+      role: string;
+      fullName: string | null;
+      phone: string;
+      isActive: boolean;
+      isClinicAdmin: boolean;
+      doctorId: string | null;
+    }
+
     interface Form {
       member: {
         phone: string;
@@ -492,19 +541,30 @@ describe('ClinicPage', () => {
       addMember: () => Promise<void>;
       specialtiesFailed: () => boolean;
       setAdmin: (
-        person: { id: string; phone: string; fullName: string; role: string; isAdmin?: boolean | null },
+        person: Member,
         change: { checked: boolean; source: { checked: boolean } },
       ) => Promise<void>;
-      added: () => { id: string; isAdmin?: boolean | null }[];
+      members: () => Member[];
+      turnMembers: (event: { pageIndex: number; pageSize: number; length: number }) => void;
     }
 
-    /** The page re-reads the clinic's trail after adding a member; answer that read. */
+    /** The page re-reads the clinic's trail after an add or a flag change; answer that read. */
     async function flushTrail(items: unknown[] = []): Promise<void> {
-      // The re-read starts once the add has resolved, so it is there after a tick.
+      // The re-read starts once the call has resolved, so it is there after a tick.
       await tick();
       const trail = http.expectOne((r) => r.url.includes('/console/audit'));
       trail.flush({ ...emptyPage, items, totalCount: items.length });
       await tick();
+    }
+
+    /** An add re-reads the team and then the trail; answer both, in the order the page asks for them. */
+    async function flushAfterAdd(members: unknown[], items: unknown[] = []): Promise<void> {
+      await tick();
+      http
+        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'GET')
+        .flush({ items: members, page: 1, pageSize: 20, totalCount: members.length });
+      await tick();
+      await flushTrail(items);
     }
 
     async function pickDoctor(): Promise<Form> {
@@ -551,37 +611,69 @@ describe('ClinicPage', () => {
       expect(post.request.body.role).toBe('Doctor');
       expect(post.request.body.isAdmin).toBe(true);
       post.flush({ id: 'u9', phone: '+201000000783', fullName: 'Dr Nour', role: 'Doctor', isAdmin: true });
-      await flushTrail();
+      await flushAfterAdd([]);
       await adding;
+    });
+
+    // QA C-25: the team was the people this session had added and nothing else, so a flag granted before the page was
+    // opened was invisible and could not be changed. The list is the clinic's team as the API holds it.
+    it('lists every member of the clinic, not only the ones this session added', async () => {
+      const page = await open([], [adminDoctor, staffMember]);
+
+      const rows = [...page.querySelectorAll('.member-list li')];
+      expect(rows.length).toBe(2);
+      expect(rows[0].textContent).toContain('Dr Salma');
+      expect(rows[0].textContent).toContain('Doctor');
+      expect(rows[1].textContent).toContain('Reception one');
+      expect(rows[1].textContent).toContain('Clinic staff');
+      // The flag the doctor already holds is what the box shows, without anyone adding them again.
+      const box = rows[0].querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+      expect(box?.checked).toBe(true);
+    });
+
+    it('says the team is empty instead of leaving the section blank', async () => {
+      const page = await open();
+
+      expect(page.textContent).toContain("No one is on this clinic's team yet.");
+      expect(page.querySelector('.member-list')).toBeNull();
+    });
+
+    it('asks for the next page of the team, at the size the supervisor picked', async () => {
+      const page = await open([], [staffMember]);
+      expect(page.querySelector('mat-paginator.members-paginator')).toBeTruthy();
+
+      const form = fixture.componentInstance as unknown as Form;
+      form.turnMembers({ pageIndex: 1, pageSize: 20, length: 25 });
+      await tick();
+      http
+        .expectOne(
+          (r) =>
+            r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.params.get('page') === '2',
+        )
+        .flush({ items: [adminDoctor], page: 2, pageSize: 20, totalCount: 25 });
+      await tick();
+      expect(form.members().length).toBe(1);
+
+      // A bigger page is the size that gets asked for, not decoration on the paginator.
+      form.turnMembers({ pageIndex: 0, pageSize: 50, length: 25 });
+      await tick();
+      const request = http.expectOne(
+        (r) =>
+          r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) &&
+          r.params.get('pageSize') === '50',
+      );
+      expect(request.request.params.get('page')).toBe('1');
+      request.flush({ items: [adminDoctor, staffMember], page: 1, pageSize: 50, totalCount: 25 });
+      await tick();
     });
 
     // QA C-24: the flag is on the membership, and a person can hold two. The call names the clinic this page is
     // showing, so the flag cannot move in the clinic nobody is looking at.
-    it('sets the flag on this clinic only, and names it on the call', async () => {
-      await open();
+    it('sets the flag on an existing member, naming this clinic on the call', async () => {
+      await open([], [staffMember]);
       const form = fixture.componentInstance as unknown as Form;
-      form.member.phone = '+201000000784';
-      form.member.fullName = 'Reception three';
-      form.member.role = 'ClinicStaff';
-      const adding = form.addMember();
-      http
-        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
-        .flush({
-          id: 'u3',
-          phone: '+201000000784',
-          fullName: 'Reception three',
-          role: 'ClinicStaff',
-          isAdmin: false,
-        });
-      await flushTrail();
-      await adding;
-      await tick();
-
       const box = { checked: true, source: { checked: true } };
-      const setting = form.setAdmin(
-        { id: 'u3', phone: '+201000000784', fullName: 'Reception three', role: 'ClinicStaff', isAdmin: false },
-        box,
-      );
+      const setting = form.setAdmin(staffMember, box);
       const patch = http.expectOne(
         (r) => r.url.endsWith('/admin/users/u3/admin') && r.method === 'PATCH',
       );
@@ -590,50 +682,35 @@ describe('ClinicPage', () => {
       patch.flush({
         id: 'u3',
         phone: '+201000000784',
-        fullName: 'Reception three',
+        fullName: 'Reception one',
         role: 'ClinicStaff',
         isAdmin: true,
       });
+      await flushTrail();
       await setting;
 
-      expect(form.added()[0].isAdmin).toBe(true);
+      expect(form.members()[0].isClinicAdmin).toBe(true);
+      expect(box.source.checked).toBe(true);
+      // The box the supervisor ticked is the answer; the refusal is the case that needs words.
+      expect(toasts.length).toBe(0);
     });
 
-    // His review of this PR: the list tracks the person, so the same box is reused and the model alone left it ticked
-    // after the server refused. The box itself is put back, and the refusal is said out loud.
-    it('unticks the box and says so when the server refuses the flag', async () => {
-      await open();
+    // His review of the flag: the list tracks the person, so the same box is reused and the model alone left it ticked
+    // after the server refused. The box is put back, and the refusal is said once.
+    it('unticks the box and says so once when the server refuses the flag', async () => {
+      await open([], [staffMember]);
       const form = fixture.componentInstance as unknown as Form;
-      form.member.phone = '+201000000785';
-      form.member.fullName = 'Reception four';
-      form.member.role = 'ClinicStaff';
-      const adding = form.addMember();
-      http
-        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
-        .flush({
-          id: 'u4',
-          phone: '+201000000785',
-          fullName: 'Reception four',
-          role: 'ClinicStaff',
-          isAdmin: false,
-        });
-      await flushTrail();
-      await adding;
-      await tick();
-
       const box = { checked: true, source: { checked: true } };
-      const setting = form.setAdmin(
-        { id: 'u4', phone: '+201000000785', fullName: 'Reception four', role: 'ClinicStaff', isAdmin: false },
-        box,
-      );
+      const setting = form.setAdmin(staffMember, box);
       http
-        .expectOne((r) => r.url.endsWith('/admin/users/u4/admin') && r.method === 'PATCH')
+        .expectOne((r) => r.url.endsWith('/admin/users/u3/admin') && r.method === 'PATCH')
         .error(new ProgressEvent('error'), { status: 403, statusText: 'Forbidden' });
       await setting;
 
       expect(box.source.checked).toBe(false);
+      // The call is quiet at the interceptor, so this is the one message the supervisor sees.
       expect(toasts.length).toBe(1);
-      expect(form.added()[0].isAdmin).toBe(false);
+      expect(form.members()[0].isClinicAdmin).toBe(false);
     });
 
     it('cannot be submitted without a specialty', async () => {
@@ -659,7 +736,7 @@ describe('ClinicPage', () => {
       expect(post.request.body.specialtyId).toBe('sp-ent');
       expect(post.request.body.role).toBe('Doctor');
       post.flush({ id: 'u1', phone: '+201000000777', fullName: 'Dr Salma', role: 'Doctor' });
-      await flushTrail();
+      await flushAfterAdd([]);
       await adding;
     });
 
@@ -679,8 +756,8 @@ describe('ClinicPage', () => {
         .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
         .flush({ id: 'u2', phone: '+201000000782', fullName: 'Reception two', role: 'ClinicStaff' });
 
-      // The trail is asked for again, and the entry it returns is what the page shows.
-      await flushTrail([
+      // The team and the trail are asked for again, and the entry the trail returns is what the page shows.
+      await flushAfterAdd([], [
         {
           id: 'a2',
           at: '2026-12-13T00:00:00Z',
@@ -718,7 +795,18 @@ describe('ClinicPage', () => {
         role: 'Doctor',
         specialtyId: 'sp-ent',
       });
-      await flushTrail();
+      // The team is read again, and the person just added is on it.
+      await flushAfterAdd([
+        {
+          userId: 'u9',
+          role: 'Doctor',
+          fullName: 'Dr Salma',
+          phone: '+201000000781',
+          isActive: true,
+          isClinicAdmin: false,
+          doctorId: 'd9',
+        },
+      ]);
       await adding;
       fixture.detectChanges();
 
@@ -739,7 +827,7 @@ describe('ClinicPage', () => {
       const post = http.expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`));
       expect(post.request.body.specialtyId).toBeNull();
       post.flush({ id: 'u2', phone: '+201000000778', fullName: 'Nour', role: 'ClinicStaff' });
-      await flushTrail();
+      await flushAfterAdd([]);
       await adding;
     });
     it('says so when the list cannot be loaded, and asks again next time', async () => {
