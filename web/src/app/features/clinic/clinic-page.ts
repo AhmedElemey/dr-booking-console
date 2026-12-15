@@ -441,6 +441,13 @@ export class ClinicPage {
   }
 
   private async load(id: string): Promise<void> {
+    // An id that cannot be a clinic id is not worth asking the server about. The API answers 400 for it rather than 404,
+    // so the page reported a validation error on a URL that simply does not name a clinic (QA C-23). Say it once, here.
+    if (!isClinicId(id)) {
+      this.notFound.set(true);
+      this.loading.set(false);
+      return;
+    }
     this.loading.set(true);
     // One load is one situation. With the backend down every read here fails at once, and the supervisor needs one
     // sentence about it, not one per read (QA C-22).
@@ -492,6 +499,11 @@ export class ClinicPage {
       report(clinic.reason);
     }
   }
+}
+
+/** A clinic id is a GUID: anything else is a link that cannot name a clinic. */
+function isClinicId(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
 // No value at all means the clinic had no override and the platform default answered.

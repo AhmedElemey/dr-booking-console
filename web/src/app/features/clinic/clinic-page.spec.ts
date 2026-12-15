@@ -318,6 +318,21 @@ describe('ClinicPage', () => {
   // had, and says the new one is the default.
   // QA C-16: the trail was read as its first fifty entries with no way to move, so a clinic with more history had the
   // older part invisible from the console.
+  // QA C-23: an id that cannot be a clinic id is not a server question. The API answered 400 for it, so the page said
+  // "Some fields are not valid" over a URL that simply does not name a clinic.
+  it.each(['not-a-guid', 'a'.repeat(200), ''])(
+    'says the clinic does not exist without asking, for the id %s',
+    async (id) => {
+      fixture.componentRef.setInput('id', id);
+      fixture.detectChanges();
+      await tick();
+
+      expect(http.match(() => true).length).toBe(0);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('This clinic does not exist');
+      expect(toasts).toEqual([]);
+    },
+  );
+
   // QA C-22: the audit reads are quiet at the interceptor, so a page turn that fails has to be said here.
   it('reports a page turn that fails, once, and keeps the page it was showing', async () => {
     const page = await open([
