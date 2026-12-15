@@ -539,6 +539,7 @@ describe('ClinicPage', () => {
       await loading;
       form.member.specialtyId = 'sp-ent';
       form.member.isAdmin = true;
+      await tick();
       fixture.detectChanges();
 
       const boxes = [...page.querySelectorAll('mat-checkbox')];
