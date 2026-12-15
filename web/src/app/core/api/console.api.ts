@@ -1,8 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { apiUrl } from '../config/api-url';
+import { SKIP_ERROR_TOAST } from '../http/http-context';
 import {
   AuditEntry,
   Clinic,
@@ -32,6 +33,14 @@ import {
  * The backend's console API, under /api/v1/console. Everything here is the clinic's own data seen by the platform admin:
  * a clinic is a row and its switches are rows next to it, and nothing here provisions a repository or a key.
  */
+
+/**
+ * Reads whose failure the page reports itself (QA C-22). The global error interceptor toasts every failed call, and the
+ * clinic page also decides what to say: a clinic that does not exist is a block on the page, not a toast on top of it.
+ * One failure, one message.
+ */
+const QUIET = new HttpContext().set(SKIP_ERROR_TOAST, true);
+
 @Injectable({ providedIn: 'root' })
 export class ConsoleApi {
   private readonly http = inject(HttpClient);
@@ -107,7 +116,7 @@ export class ConsoleApi {
   }
 
   catalog(): Observable<FeatureDefinition[]> {
-    return this.http.get<FeatureDefinition[]>(apiUrl('/console/feature-catalog'));
+    return this.http.get<FeatureDefinition[]>(apiUrl('/console/feature-catalog'), { context: QUIET });
   }
 
   /**
@@ -125,11 +134,11 @@ export class ConsoleApi {
 
   /** One clinic's own row, by its id: the clinic page reads this instead of scanning the first hundred (QA C-17). */
   clinic(id: string): Observable<Clinic> {
-    return this.http.get<Clinic>(apiUrl(`/console/clinics/${id}`));
+    return this.http.get<Clinic>(apiUrl(`/console/clinics/${id}`), { context: QUIET });
   }
 
   features(id: string): Observable<ClinicFeatures> {
-    return this.http.get<ClinicFeatures>(apiUrl(`/console/clinics/${id}/features`));
+    return this.http.get<ClinicFeatures>(apiUrl(`/console/clinics/${id}/features`), { context: QUIET });
   }
 
   updateFeatures(id: string, update: FeatureUpdate): Observable<ClinicFeatures> {
@@ -179,6 +188,6 @@ export class ConsoleApi {
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     if (clinicId) params = params.set('clinicId', clinicId);
-    return this.http.get<Page<AuditEntry>>(apiUrl('/console/audit'), { params });
+    return this.http.get<Page<AuditEntry>>(apiUrl('/console/audit'), { params, context: QUIET });
   }
 }

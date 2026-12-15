@@ -159,6 +159,42 @@ describe('ClinicPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('This clinic does not exist');
   });
 
+  // QA C-22: the clinic's own row is the read that knows the id is not a clinic. Its 404 is the block, nothing else.
+  it('does not toast when only the clinic read answers 404', async () => {
+    fixture.componentRef.setInput('id', CLINIC_ID);
+    fixture.detectChanges();
+    await tick();
+    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
+    http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
+    await tick();
+    http.expectOne((r) => r.url.includes('/console/audit')).flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .error(new ProgressEvent('error'), { status: 404, statusText: 'Not Found' });
+    await tick();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('This clinic does not exist');
+    expect(toasts).toEqual([]);
+  });
+
+  it('reports a clinic read that fails for another reason, once', async () => {
+    fixture.componentRef.setInput('id', CLINIC_ID);
+    fixture.detectChanges();
+    await tick();
+    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
+    http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
+    await tick();
+    http.expectOne((r) => r.url.includes('/console/audit')).flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    await tick();
+
+    expect(toasts.length).toBe(1);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('This clinic does not exist');
+  });
+
   it('asks for the clinic in the URL and renders every key with its state', async () => {
     const page = await open();
 

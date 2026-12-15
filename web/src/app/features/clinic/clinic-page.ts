@@ -462,12 +462,18 @@ export class ClinicPage {
     if (audit.status === 'fulfilled') {
       this.audit.set(audit.value.items);
       this.auditTotal.set(audit.value.totalCount);
+    } else if (errorCode(audit.reason) !== 'NOT_FOUND') {
+      // These reads opt out of the global toast (QA C-22), so the page is what reports them: once, and never for a
+      // clinic that does not exist, which the block below already says.
+      this.toast.error(audit.reason);
     }
     if (clinic.status === 'fulfilled') {
       this.clinic.set(clinic.value);
     } else if (errorCode(clinic.reason) === 'NOT_FOUND') {
       // The id in the URL is not a clinic: say so instead of drawing an empty page (QA C-18).
       this.notFound.set(true);
+    } else {
+      this.toast.error(clinic.reason);
     }
   }
 }
