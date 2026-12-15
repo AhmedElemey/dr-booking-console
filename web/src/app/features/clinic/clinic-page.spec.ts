@@ -91,14 +91,20 @@ describe('ClinicPage', () => {
   });
 
   /** Opens the page for CLINIC_ID and answers the five calls it makes. */
-  async function open(auditItems: unknown[] = [], members: unknown[] = []): Promise<HTMLElement> {
+  async function open(
+    auditItems: unknown[] = [],
+    members: unknown[] = [],
+    featureValues: object = features,
+  ): Promise<HTMLElement> {
     fixture.componentRef.setInput('id', CLINIC_ID);
     fixture.detectChanges();
     await tick();
 
     // The catalog and this clinic's switches are asked for with the id from the URL. That is the bug this guards.
     http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
-    http.expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`)).flush(features);
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`))
+      .flush(featureValues);
     await tick();
 
     http
@@ -259,6 +265,30 @@ describe('ClinicPage', () => {
   });
 
   // Seven keys answer for the whole deployment and the API refuses an override for them: a switch there is a lie.
+  // QA C-27: a key the answer does not carry was drawn as Off, which said the clinic had turned it off when nobody had
+  // said anything about it. It says unknown, and the switch stays available.
+  it('says a switch the answer does not carry is unknown, not off', async () => {
+    const partial = {
+      ...features,
+      features: {
+        teamManagement: features.features.teamManagement,
+        onlinePayments: features.features.onlinePayments,
+      },
+    };
+    const page = await open([], [], partial);
+
+    const reports = [...page.querySelectorAll('.feature-row')].find((row) =>
+      row.textContent?.includes('Reports'),
+    );
+    expect(reports?.querySelector('.unknown-chip')?.textContent).toContain('Unknown');
+    expect(reports?.textContent).not.toContain('Off');
+    expect(reports?.textContent).toContain("The clinic's answer did not include this switch.");
+    // Nothing is known about it, so nothing is claimed about it: the supervisor can still set it.
+    expect(
+      [...(reports?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim()),
+    ).toContain('Turn on');
+  });
+
   it('shows a platform key read-only, with the marker and no switches', async () => {
     const page = await open();
 
