@@ -10,7 +10,7 @@ export class PlatformService {
   private readonly api = inject(ConsoleApi);
   private readonly document = inject(DOCUMENT);
 
-  readonly name = signal('Dr booking');
+  readonly name = signal('Dr-booking');
 
   async load(): Promise<void> {
     try {

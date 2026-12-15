@@ -34,8 +34,8 @@ describe('Login form', () => {
 
   it('names the platform in the subtitle, in one element the line cannot break inside', async () => {
     const subtitle = (fixture.nativeElement as HTMLElement).querySelector('.login-subtitle');
-    expect(subtitle?.textContent?.trim()).toBe('Sign in to the Dr booking super admin console');
-    expect(subtitle?.querySelector('.product-name')?.textContent).toBe('Dr booking');
+    expect(subtitle?.textContent?.trim()).toBe('Sign in to the Dr-booking super admin console');
+    expect(subtitle?.querySelector('.product-name')?.textContent).toBe('Dr-booking');
   });
 
   // The email field inherited the page's RTL direction in Arabic, so a long address was shown from its end with the
