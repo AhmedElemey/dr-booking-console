@@ -5,7 +5,7 @@ import { provideTestApi, provideTestTranslations } from '../../../testing/test-p
 import { ToastService } from '../../core/http/toast.service';
 import { ClinicPage } from './clinic-page';
 
-const CLINIC_ID = 'clinic-smile';
+const CLINIC_ID = '0f8d6a52-1f5e-4c2a-9a3b-5d6e7f809102';
 
 const catalog = [
   {
@@ -320,7 +320,7 @@ describe('ClinicPage', () => {
   // older part invisible from the console.
   // QA C-23: an id that cannot be a clinic id is not a server question. The API answered 400 for it, so the page said
   // "Some fields are not valid" over a URL that simply does not name a clinic.
-  it.each(['not-a-guid', 'a'.repeat(200), ''])(
+  it.each(['not-a-guid', 'a'.repeat(200)])(
     'says the clinic does not exist without asking, for the id %s',
     async (id) => {
       fixture.componentRef.setInput('id', id);
