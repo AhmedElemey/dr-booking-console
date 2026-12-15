@@ -178,6 +178,14 @@ export class ConsoleApi {
     return this.http.post<TeamMember>(apiUrl(`/admin/clinics/${clinicId}/users`), member);
   }
 
+  /**
+   * Grant or revoke the clinic-admin flag on one membership. `clinicId` is always sent: the flag lives on the membership
+   * and a person can hold more than one, so the backend is told which clinic this is about rather than left to pick.
+   */
+  setMemberAdmin(userId: string, isAdmin: boolean, clinicId: string): Observable<TeamMember> {
+    return this.http.patch<TeamMember>(apiUrl(`/admin/users/${userId}/admin`), { isAdmin, clinicId });
+  }
+
   /** The real specialty list a doctor must belong to, named in the language the page is showing. */
   specialties(language: 'ar' | 'en'): Observable<Specialty[]> {
     return this.http.get<Specialty[]>(apiUrl('/specialties'), {

@@ -485,11 +485,17 @@ describe('ClinicPage', () => {
         nameAr: string;
         nameEn: string;
         specialtyId: string | null;
+        isAdmin: boolean;
       };
       roleChanged: () => Promise<void>;
       memberComplete: () => boolean;
       addMember: () => Promise<void>;
       specialtiesFailed: () => boolean;
+      setAdmin: (
+        person: { id: string; phone: string; fullName: string; role: string; isAdmin?: boolean | null },
+        isAdmin: boolean,
+      ) => Promise<void>;
+      added: () => { id: string; isAdmin?: boolean | null }[];
     }
 
     /** The page re-reads the clinic's trail after adding a member; answer that read. */
@@ -517,6 +523,80 @@ describe('ClinicPage', () => {
       await loading;
       return form;
     }
+
+    // QA C-24: the flag lives on the membership, so a doctor who owns the clinic can hold it too. The form used to
+    // offer it only for a staff account, and the create carried null for a doctor.
+    it('offers the clinic-admin flag to a doctor, and sends it', async () => {
+      const page = await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000783';
+      form.member.fullName = 'Dr Nour';
+      form.member.role = 'Doctor';
+      form.member.nameAr = 'نور';
+      form.member.nameEn = 'Nour';
+      const loading = form.roleChanged();
+      http.expectOne((r) => r.url.endsWith('/specialties')).flush(specialties);
+      await loading;
+      form.member.specialtyId = 'sp-ent';
+      form.member.isAdmin = true;
+      fixture.detectChanges();
+
+      const boxes = [...page.querySelectorAll('mat-checkbox')];
+      expect(boxes.some((box) => box.textContent?.includes('Clinic admin'))).toBe(true);
+
+      const adding = form.addMember();
+      const post = http.expectOne(
+        (r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST',
+      );
+      expect(post.request.body.role).toBe('Doctor');
+      expect(post.request.body.isAdmin).toBe(true);
+      post.flush({ id: 'u9', phone: '+201000000783', fullName: 'Dr Nour', role: 'Doctor', isAdmin: true });
+      await flushTrail();
+      await adding;
+    });
+
+    // QA C-24: the flag is on the membership, and a person can hold two. The call names the clinic this page is
+    // showing, so the flag cannot move in the clinic nobody is looking at.
+    it('sets the flag on this clinic only, and names it on the call', async () => {
+      await open();
+      const form = fixture.componentInstance as unknown as Form;
+      form.member.phone = '+201000000784';
+      form.member.fullName = 'Reception three';
+      form.member.role = 'ClinicStaff';
+      const adding = form.addMember();
+      http
+        .expectOne((r) => r.url.endsWith(`/admin/clinics/${CLINIC_ID}/users`) && r.method === 'POST')
+        .flush({
+          id: 'u3',
+          phone: '+201000000784',
+          fullName: 'Reception three',
+          role: 'ClinicStaff',
+          isAdmin: false,
+        });
+      await flushTrail();
+      await adding;
+      await tick();
+
+      const setting = form.setAdmin(
+        { id: 'u3', phone: '+201000000784', fullName: 'Reception three', role: 'ClinicStaff', isAdmin: false },
+        true,
+      );
+      const patch = http.expectOne(
+        (r) => r.url.endsWith('/admin/users/u3/admin') && r.method === 'PATCH',
+      );
+      expect(patch.request.body.clinicId).toBe(CLINIC_ID);
+      expect(patch.request.body.isAdmin).toBe(true);
+      patch.flush({
+        id: 'u3',
+        phone: '+201000000784',
+        fullName: 'Reception three',
+        role: 'ClinicStaff',
+        isAdmin: true,
+      });
+      await setting;
+
+      expect(form.added()[0].isAdmin).toBe(true);
+    });
 
     it('cannot be submitted without a specialty', async () => {
       const form = await pickDoctor();

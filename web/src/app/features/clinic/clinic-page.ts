@@ -167,11 +167,12 @@ import { localized } from '../../core/i18n/localized';
               <mat-hint>{{ 'clinic.specialtiesFailed' | translate }}</mat-hint>
             }
           </mat-form-field>
-        } @else {
-          <mat-checkbox [(ngModel)]="member.isAdmin" name="memberIsAdmin">
-            {{ 'clinic.memberIsAdmin' | translate }}
-          </mat-checkbox>
         }
+        <!-- The flag lives on the membership, so a doctor who owns the clinic can hold it too: it used to be offered
+             only for a staff account. -->
+        <mat-checkbox [(ngModel)]="member.isAdmin" name="memberIsAdmin">
+          {{ 'clinic.memberIsAdmin' | translate }}
+        </mat-checkbox>
       </div>
       <button
         mat-flat-button
@@ -192,9 +193,18 @@ import { localized } from '../../core/i18n/localized';
               @if (specialtyName(person); as specialty) {
                 <span class="member-specialty">{{ specialty }}</span>
               }
+              <mat-checkbox
+                [ngModel]="person.isAdmin ?? false"
+                (ngModelChange)="setAdmin(person, $event)"
+                [name]="'memberAdmin-' + person.id"
+                >{{ 'clinic.memberIsAdmin' | translate }}</mat-checkbox
+              >
             </li>
           }
         </ul>
+        <p class="muted">
+          {{ 'clinic.adminScopeHint' | translate: { name: clinic() ? name(clinic()!) : '' } }}
+        </p>
       }
     </section>
 
@@ -390,7 +400,7 @@ export class ClinicPage {
           nameAr: m.role === 'Doctor' ? m.nameAr.trim() : null,
           nameEn: m.role === 'Doctor' ? m.nameEn.trim() : null,
           specialtyId: m.role === 'Doctor' ? m.specialtyId : null,
-          isAdmin: m.role === 'ClinicStaff' ? m.isAdmin : null,
+          isAdmin: m.isAdmin,
         }),
       );
       this.added.update((list) => [created, ...list]);
@@ -404,6 +414,29 @@ export class ClinicPage {
       this.toast.error(error);
     } finally {
       this.adding.set(false);
+    }
+  }
+
+  /**
+   * Grant or revoke the clinic-admin flag on one membership. The flag lives on the membership, not on the person, so the
+   * clinic this page is showing is always named on the call: a person who belongs to two clinics cannot have the flag
+   * moved in the one nobody is looking at (QA C-24).
+   */
+  protected async setAdmin(person: TeamMember, isAdmin: boolean): Promise<void> {
+    try {
+      const updated = await firstValueFrom(
+        this.api.setMemberAdmin(person.id, isAdmin, this.id()),
+      );
+      this.added.update((list) =>
+        list.map((row) => (row.id === updated.id ? { ...row, isAdmin: updated.isAdmin } : row)),
+      );
+      this.toast.success('clinic.memberAdminChanged');
+    } catch (error) {
+      // The checkbox moved already: put it back where the server says it still is.
+      this.added.update((list) =>
+        list.map((row) => (row.id === person.id ? { ...row, isAdmin: person.isAdmin } : row)),
+      );
+      this.toast.error(error);
     }
   }
 
