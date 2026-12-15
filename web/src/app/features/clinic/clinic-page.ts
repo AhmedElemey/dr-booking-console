@@ -443,7 +443,13 @@ export class ClinicPage {
       this.catalog.set(catalog);
       this.features.set(features);
     } catch (error) {
-      this.toast.error(error);
+      // QA C-22: an id that is not a clinic made this switches call answer 404, and the page then said the same thing
+      // twice, once in this toast and once in the not-found block below. One condition gets one message.
+      if (errorCode(error) === 'NOT_FOUND') {
+        this.notFound.set(true);
+      } else {
+        this.toast.error(error);
+      }
     } finally {
       this.loading.set(false);
     }

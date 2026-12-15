@@ -59,14 +59,20 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 describe('ClinicPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ClinicPage>;
+  /** Every failure the page handed to the toast, so a test can say how many messages one condition produced. */
+  let toasts: unknown[];
 
   beforeEach(() => {
+    toasts = [];
     TestBed.configureTestingModule({
       providers: [
         ...provideTestApi(),
         ...provideTestTranslations('en'),
         provideHttpClientTesting(),
-        { provide: ToastService, useValue: { success: () => undefined, error: () => undefined } },
+        {
+          provide: ToastService,
+          useValue: { success: () => undefined, error: (error: unknown) => toasts.push(error) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -127,6 +133,30 @@ describe('ClinicPage', () => {
     expect(page.textContent).toContain('This clinic does not exist');
     // No switches, no team form, no trail: there is no clinic to show them for.
     expect(page.querySelectorAll('section').length).toBe(0);
+    // QA C-22: the switches call answered 404 too, so the page said it a second time in a toast on top of the block.
+    expect(toasts).toEqual([]);
+  });
+
+  // A real failure still has to be reported: only the not-found answer is left to the block on the page.
+  it('reports a switches failure that is not a missing clinic', async () => {
+    fixture.componentRef.setInput('id', CLINIC_ID);
+    fixture.detectChanges();
+    await tick();
+    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`))
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+    await tick();
+    http
+      .expectOne((r) => r.url.includes('/console/audit'))
+      .flush({ ...emptyPage, items: [], totalCount: 0 });
+    http
+      .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}`))
+      .flush({ id: CLINIC_ID, nameAr: 'عيادة', nameEn: 'Smile Care', city: 'Cairo' });
+    await tick();
+
+    expect(toasts.length).toBe(1);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('This clinic does not exist');
   });
 
   it('asks for the clinic in the URL and renders every key with its state', async () => {
