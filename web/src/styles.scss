@@ -211,6 +211,16 @@ code {
   justify-content: space-between;
   gap: 16px;
   margin-block-end: 20px;
+  // QA C-30: on a phone the action's label broke over two lines ("New" / "clinic", "عيادة" / "جديدة") because the
+  // title took the width it wanted and the button was squeezed into what was left. The button keeps its own width
+  // and its label stays on one line; the row wraps under the title when there is no room left for both.
+  flex-wrap: wrap;
+  > button,
+  > a[mat-flat-button],
+  > a[mat-button] {
+    flex: none;
+    white-space: nowrap;
+  }
   p {
     margin: 0;
   }
