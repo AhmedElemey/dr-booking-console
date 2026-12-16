@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,6 +25,7 @@ import {
 import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ConsoleDatePipe } from '../../core/i18n/console-date.pipe';
 import { localized } from '../../core/i18n/localized';
 
 /**
@@ -38,7 +38,6 @@ import { localized } from '../../core/i18n/localized';
 @Component({
   selector: 'app-clinic-page',
   imports: [
-    DatePipe,
     FormsModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -50,6 +49,7 @@ import { localized } from '../../core/i18n/localized';
     RouterLink,
     MatPaginatorModule,
     TranslatePipe,
+    ConsoleDatePipe,
   ],
   template: `
     <!-- QA C-18: an id that is not a clinic used to draw this page with empty sections and no word about it. -->
@@ -251,7 +251,7 @@ import { localized } from '../../core/i18n/localized';
       <ul class="audit-list">
         @for (entry of audit(); track entry.id) {
           <li>
-            <span class="muted">{{ entry.at | date: 'short' }}</span>
+            <span class="muted">{{ entry.at | consoleDate }}</span>
             <strong>{{ 'audit.actions.' + entry.action | translate }}</strong>
             @if (changeOf(entry); as change) {
               @if (change.key) {
