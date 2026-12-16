@@ -233,7 +233,10 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
     /* QA N-08: at 390 the five columns squeezed instead of adapting - headers broke inside words, the mobile number
        broke mid-digit and the address letter by letter. The row becomes a card and each cell names itself. */
     @media (max-width: 600px) {
-      .admin-row-head {
+      /* QA C-32: the card rule below sets display block on .admin-row with the same specificity as the
+         display-none rule on .admin-row-head, and it came later, so the header row kept rendering as an empty card
+         above the admins. The two classes together outrank it wherever the rules sit. */
+      .admin-row.admin-row-head {
         display: none;
       }
       .admin-row {
