@@ -149,7 +149,8 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
             <span class="admin-identity">
               <!-- QA C-31: on the phone card the name, the email and the «أنت» badge fell into one run and read as
                    "Moonlight أنت Admin". Each part is its own line, every part is isolated from the page direction,
-                   and the fallback for an admin with no name and no email is their number. -->
+                   and the fallback for an admin with no name and no email is their number. The number's direction
+                   sits on the number itself, so the cell's own label still reads with the page. -->
               <strong [attr.dir]="admin.fullName || admin.email ? null : 'ltr'"
                 ><bdi>{{ shownName(admin) }}</bdi></strong
               >
@@ -160,8 +161,8 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
                 <small class="status-chip">{{ 'admins.you' | translate }}</small>
               }
             </span>
-            <span dir="ltr" [attr.data-label]="'admins.phone' | translate"
-              ><bdi>{{ admin.phone | phone }}</bdi></span
+            <span [attr.data-label]="'admins.phone' | translate"
+              ><bdi dir="ltr">{{ admin.phone | phone }}</bdi></span
             >
             <span class="chips" [attr.data-label]="'admins.authenticator' | translate">
               @if (admin.authenticatorEnabledAt) {
