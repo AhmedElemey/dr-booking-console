@@ -126,12 +126,33 @@ describe('AdminsPage', () => {
 
     const rows = [...page.querySelectorAll('.admin-row:not(.admin-row-head)')];
     const nameless = rows[0].querySelector('.admin-identity strong');
-    expect(nameless?.textContent?.trim()).toBe('+201000000009');
+    expect(nameless?.textContent?.trim()).toBe('+20 100 000 0009');
     expect(nameless?.getAttribute('dir')).toBe('ltr');
     // A row with a name keeps the page's direction on its heading.
     expect(rows[1].querySelector('.admin-identity strong')?.getAttribute('dir')).toBeNull();
     // The phone column is its own element either way.
     expect(rows[0].querySelectorAll('[dir="ltr"]').length).toBeGreaterThan(0);
+  });
+
+  // QA C-31: on the phone card the name, the email and the «أنت» badge sat in one run, so a Latin name read as
+  // "Moonlight أنت Admin". Each part is its own element, and the number is grouped the way the rest of the product
+  // shows one.
+  it('keeps the name, the email and the badge apart, and groups the number', async () => {
+    const page = await open();
+    const rows = [...page.querySelectorAll('.admin-row:not(.admin-row-head)')];
+    const you = rows.find((row) => (row.textContent ?? '').includes('You'))!;
+
+    const identity = you.querySelector('.admin-identity')!;
+    const parts = [...identity.children];
+    expect(parts.map((part) => part.tagName)).toEqual(['STRONG', 'SMALL', 'SMALL']);
+    // The badge is its own element, never part of the name's text.
+    expect(parts[0].textContent?.trim()).toBe('Owner');
+    expect(parts[2].textContent?.trim()).toBe('You');
+    // Every part is isolated, so a Latin name cannot drag the Arabic around it.
+    expect(parts[0].querySelector('bdi')).not.toBeNull();
+    expect(parts[1].querySelector('bdi')).not.toBeNull();
+    // The number is grouped, and it keeps its own direction inside the cell.
+    expect(you.querySelector('[data-label="Mobile number"] bdi')?.textContent).toBe('+20 100 000 0001');
   });
 
   it('offers no deactivate button on the account that is signed in', async () => {

@@ -12,6 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import { ConsoleApi } from '../../core/api/console.api';
 import { PlatformAdmin } from '../../core/api/models';
 import { errorCode } from '../../core/http/error-codes';
+import { formatEgyptPhone } from '../../core/format/phone';
+import { PhonePipe } from '../../core/format/phone.pipe';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
 
@@ -32,6 +34,7 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
     MatInputModule,
     MatProgressBarModule,
     TranslatePipe,
+    PhonePipe,
   ],
   template: `
     <div class="page-head">
@@ -144,17 +147,22 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
         @for (admin of admins(); track admin.id) {
           <div class="admin-row">
             <span class="admin-identity">
-              <!-- QA C-28: the fallback for an admin with no name and no email is their number, and a number keeps its
-                   own direction. -->
-              <strong [attr.dir]="admin.fullName || admin.email ? null : 'ltr'">{{
-                admin.fullName || admin.email || admin.phone
-              }}</strong>
-              <small class="muted" dir="ltr">{{ admin.email }}</small>
+              <!-- QA C-31: on the phone card the name, the email and the «أنت» badge fell into one run and read as
+                   "Moonlight أنت Admin". Each part is its own line, every part is isolated from the page direction,
+                   and the fallback for an admin with no name and no email is their number. -->
+              <strong [attr.dir]="admin.fullName || admin.email ? null : 'ltr'"
+                ><bdi>{{ shownName(admin) }}</bdi></strong
+              >
+              @if (admin.email) {
+                <small class="muted" dir="ltr"><bdi>{{ admin.email }}</bdi></small>
+              }
               @if (admin.id === currentAdminId()) {
                 <small class="status-chip">{{ 'admins.you' | translate }}</small>
               }
             </span>
-            <span dir="ltr" [attr.data-label]="'admins.phone' | translate">{{ admin.phone }}</span>
+            <span dir="ltr" [attr.data-label]="'admins.phone' | translate"
+              ><bdi>{{ admin.phone | phone }}</bdi></span
+            >
             <span class="chips" [attr.data-label]="'admins.authenticator' | translate">
               @if (admin.authenticatorEnabledAt) {
                 <small class="status-chip">{{ 'admins.enrolled' | translate }}</small>
@@ -252,6 +260,15 @@ import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
         word-break: normal;
         padding: 2px 0;
       }
+      /* QA C-31: the identity is three parts (name, email, «أنت») and they keep their own lines on the card, so the
+         name never runs into the badge or into the address. */
+      .admin-row > .admin-identity {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 0 0 4px;
+      }
       .admin-row > *[data-label]::before {
         content: attr(data-label) ': ';
         color: var(--c-muted);
@@ -280,6 +297,11 @@ export class AdminsPage {
 
   constructor() {
     void this.load();
+  }
+
+  /** The name to show: the admin's own, else their email, else their number in the product's phone form. */
+  protected shownName(admin: PlatformAdmin): string {
+    return admin.fullName || admin.email || formatEgyptPhone(admin.phone);
   }
 
   protected toggleForm(): void {
