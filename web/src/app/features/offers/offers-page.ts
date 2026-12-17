@@ -128,6 +128,8 @@ interface PeriodDraft {
             </button>
           </div>
 
+          <p class="muted banner-hint">{{ 'offers.bannerHint' | translate }}</p>
+
           <div class="offer-actions">
             <button
               mat-flat-button
@@ -190,6 +192,23 @@ interface PeriodDraft {
     </div>
   `,
   styles: `
+    /* A fixed 16:9 box with the picture covering it: a tall upload is cropped, never stretching the row. */
+    .offer-banner {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .banner-hint {
+      margin: 0;
+      font-size: 0.8rem;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
     .offer-list {
       display: flex;
       flex-direction: column;

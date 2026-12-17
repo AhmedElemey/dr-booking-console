@@ -453,6 +453,7 @@
     "bannerRemoved": "The picture is gone.",
     "bannerTooBig": "The picture must be 2 MB or smaller.",
     "bannerNotImage": "Only jpeg, png and webp pictures are accepted.",
-    "bannerAlt": "The offer's picture"
+    "bannerAlt": "The offer's picture",
+    "bannerHint": "Best at 16:9, up to 2 MB."
   }
 }

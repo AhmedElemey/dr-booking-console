@@ -156,6 +156,16 @@ describe('OffersPage', () => {
     expect(toast.success).toHaveBeenCalledWith('offers.bannerSaved');
   });
 
+  it('says what the picture should look like and crops it to 16:9', () => {
+    // The hint sits with the picker, so the console knows the shape before choosing a file.
+    expect(text()).toContain('Best at 16:9, up to 2 MB.');
+
+    // A fixed 16:9 box with the picture covering it, so a tall upload cannot stretch the row.
+    const styles = (OffersPage as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n');
+    expect(styles).toContain('aspect-ratio');
+    expect(styles).toContain('object-fit: cover');
+  });
+
   it('refuses a picture over 2 MB before it leaves the browser', async () => {
     const page = fixture.componentInstance as unknown as {
       pickBanner: (o: HomeOfferRow) => void;
