@@ -121,3 +121,92 @@ describe('cairoDayBoundary', () => {
     expect(cairoDate('2026-12-31T21:59:59.000Z')).toBe('2026-12-31');
   });
 });
+
+describe('OffersPage ordering', () => {
+  let fixture: ComponentFixture<OffersPage>;
+  let http: HttpTestingController;
+
+  const row = (id: string, code: string, sortOrder: number): HomeOfferRow => ({
+    ...offer,
+    id,
+    couponId: `coupon-${id}`,
+    code,
+    state: 'Approved',
+    sortOrder,
+  });
+
+  const codes = (): string[] =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.offer-code')).map(
+      (node) => (node.textContent ?? '').trim(),
+    );
+
+  const page = (component: OffersPage): { move: (offer: HomeOfferRow, direction: -1 | 1) => Promise<void> } =>
+    component as unknown as { move: (offer: HomeOfferRow, direction: -1 | 1) => Promise<void> };
+
+  async function load(rows: HomeOfferRow[]): Promise<void> {
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApi(),
+        ...provideTestTranslations('en'),
+        provideHttpClientTesting(),
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    fixture = TestBed.createComponent(OffersPage);
+    fixture.detectChanges();
+    http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne((request) => request.url.includes('/console/offers'))
+      .flush({ items: rows, totalCount: rows.length, page: 1, pageSize: 20 });
+    await tick();
+    fixture.detectChanges();
+  }
+
+  it('moves an offer up past its neighbour by swapping the two positions', async () => {
+    await load([row('a', 'AAA', 10), row('b', 'BBB', 20)]);
+
+    const moving = page(fixture.componentInstance);
+    const request = moving.move(row('b', 'BBB', 20), -1);
+    // Both positions are sent, so the pair changes places rather than one number drifting.
+    http
+      .expectOne((r) => r.url.endsWith('/console/offers/b/order'))
+      .flush({ ...row('b', 'BBB', 10) });
+    // The second position is sent once the first has landed.
+    await tick();
+    http
+      .expectOne((r) => r.url.endsWith('/console/offers/a/order'))
+      .flush({ ...row('a', 'AAA', 20) });
+    await request;
+    fixture.detectChanges();
+
+    expect(codes()).toEqual(['BBB', 'AAA']);
+  });
+
+  it('pushes the neighbour down when both share an order and the offer moves up', async () => {
+    await load([row('a', 'AAA', 0), row('b', 'BBB', 0)]);
+
+    const moving = page(fixture.componentInstance);
+    const request = moving.move(row('b', 'BBB', 0), -1);
+    const sent = http.expectOne((r) => r.url.endsWith('/console/offers/a/order'));
+    expect(sent.request.body).toEqual({ sortOrder: 1 });
+    sent.flush({ ...row('a', 'AAA', 1) });
+    await request;
+    fixture.detectChanges();
+
+    expect(codes()).toEqual(['BBB', 'AAA']);
+  });
+
+  it('pushes the offer itself down when both share an order and it moves down', async () => {
+    await load([row('a', 'AAA', 0), row('b', 'BBB', 0)]);
+
+    const moving = page(fixture.componentInstance);
+    const request = moving.move(row('a', 'AAA', 0), 1);
+    const sent = http.expectOne((r) => r.url.endsWith('/console/offers/a/order'));
+    expect(sent.request.body).toEqual({ sortOrder: 1 });
+    sent.flush({ ...row('a', 'AAA', 1) });
+    await request;
+    fixture.detectChanges();
+
+    expect(codes()).toEqual(['BBB', 'AAA']);
+  });
+});

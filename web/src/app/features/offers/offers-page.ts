@@ -343,9 +343,10 @@ export class OffersPage {
     this.saving.set(offer.id);
     try {
       if (neighbour.sortOrder === offer.sortOrder) {
-        const moved = direction < 0 ? neighbour : offer;
-        const pushed = direction < 0 ? offer : neighbour;
-        await this.saveOrder(pushed, moved.sortOrder + 1);
+        // Same order, so there is nothing to swap: the one that has to end up underneath is pushed one step down.
+        // Moving up pushes the neighbour down and leaves this offer where it is; moving down pushes this offer.
+        const pushed = direction < 0 ? neighbour : offer;
+        await this.saveOrder(pushed, offer.sortOrder + 1);
       } else {
         const mine = offer.sortOrder;
         await this.saveOrder(offer, neighbour.sortOrder);
