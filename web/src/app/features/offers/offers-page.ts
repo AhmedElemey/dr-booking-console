@@ -108,6 +108,7 @@ interface PeriodDraft {
               <input
                 matInput
                 type="date"
+                [attr.lang]="dateLanguage()"
                 [ngModel]="draftFor(offer).startsOn"
                 (ngModelChange)="setDraft(offer.id, { startsOn: $event })"
                 [name]="'starts-' + offer.id"
@@ -118,6 +119,7 @@ interface PeriodDraft {
               <input
                 matInput
                 type="date"
+                [attr.lang]="dateLanguage()"
                 [ngModel]="draftFor(offer).endsOn"
                 (ngModelChange)="setDraft(offer.id, { endsOn: $event })"
                 [name]="'ends-' + offer.id"
@@ -345,6 +347,12 @@ export class OffersPage {
       offer.clinicNameAr ?? '',
       offer.clinicNameEn ?? '',
     );
+  }
+
+  // A date field is drawn by the browser, and it reads its format from the element's language where the browser honours
+  // it. Chrome keeps its own UI language for this control, so the page language is the most a page can say.
+  protected dateLanguage(): string {
+    return this.languages.language();
   }
 
   protected stateLabel(state: HomeOfferState): string {
