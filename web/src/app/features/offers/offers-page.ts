@@ -196,7 +196,12 @@ interface PeriodDraft {
               <mat-icon>arrow_downward</mat-icon>
             </button>
             @if (offer.decidedBy) {
-              <span class="offer-decided">{{ 'offers.decidedBy' | translate: { who: offer.decidedBy } }}</span>
+              <span class="offer-decided">{{
+                (offer.decidedBy === 'migration'
+                  ? 'offers.decidedByMigration'
+                  : 'offers.decidedBy'
+                ) | translate: { who: offer.decidedBy }
+              }}</span>
             }
           </div>
         </article>
