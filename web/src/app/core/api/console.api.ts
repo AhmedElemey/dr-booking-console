@@ -223,6 +223,25 @@ export class ConsoleApi {
     return this.http.get<Page<HomeOfferRow>>(apiUrl('/console/offers'), { params, context: QUIET });
   }
 
+  /** The platform's own coupons, newest first: the codes it runs across clinics. */
+  platformCoupons(search: string | null, page = 1, pageSize = 20): Observable<Page<PlatformCoupon>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('q', search);
+    return this.http.get<Page<PlatformCoupon>>(apiUrl('/console/platform-coupons'), { params, context: QUIET });
+  }
+
+  createPlatformCoupon(input: PlatformCouponInput): Observable<PlatformCoupon> {
+    return this.http.post<PlatformCoupon>(apiUrl('/console/platform-coupons'), input);
+  }
+
+  updatePlatformCoupon(id: string, input: PlatformCouponInput): Observable<PlatformCoupon> {
+    return this.http.put<PlatformCoupon>(apiUrl(`/console/platform-coupons/${id}`), input);
+  }
+
+  deletePlatformCoupon(id: string): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/console/platform-coupons/${id}`));
+  }
+
   /** The platform's own bill: platform-funded redemptions only, by coupon and clinic, over clinic-local days. */
   platformSettlement(from: string, to: string): Observable<PlatformSettlement> {
     const params = new HttpParams().set('from', from).set('to', to);

@@ -1,0 +1,469 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { TranslatePipe } from '@ngx-translate/core';
+
+import { ConsoleApi } from '../../core/api/console.api';
+import { Clinic, PlatformCoupon, PlatformCouponInput } from '../../core/api/models';
+import { LanguageService } from '../../core/i18n/language.service';
+import { localized } from '../../core/i18n/localized';
+import { ToastService } from '../../core/http/toast.service';
+
+/** The form as the fields hold it: dates as yyyy-mm-dd, numbers as text until they are sent. */
+interface CouponDraft {
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  discountType: 'Percent' | 'Fixed';
+  value: number | null;
+  maxDiscountEgp: number | null;
+  validFrom: string;
+  validTo: string;
+  maxRedemptions: number | null;
+  perPatientLimit: number | null;
+  isActive: boolean;
+  appliesToAllClinics: boolean;
+  clinicIds: string[];
+  funding: 'Clinic' | 'Platform';
+}
+
+/**
+ * The platform's own coupons: one code the platform runs across clinics. A clinic's own coupons stay in its dashboard,
+ * and the discount these carry is the platform's unless the console says the clinic pays it.
+ */
+@Component({
+  selector: 'app-platform-coupons-page',
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    TranslatePipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page-head">
+      <div>
+        <h1>{{ 'platformCoupons.title' | translate }}</h1>
+        <p class="muted">{{ 'platformCoupons.subtitle' | translate }}</p>
+      </div>
+      <button mat-flat-button type="button" (click)="startNew()">
+        <mat-icon>add</mat-icon>{{ 'platformCoupons.new' | translate }}
+      </button>
+    </div>
+
+    <div class="range">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'platformCoupons.search' | translate }}</mat-label>
+        <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" name="q" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="load()">
+        <mat-icon>search</mat-icon>{{ 'platformCoupons.show' | translate }}
+      </button>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (draft(); as d) {
+      <form class="coupon-form" (ngSubmit)="save()">
+        <h2>{{ (editingId() ? 'platformCoupons.editTitle' : 'platformCoupons.newTitle') | translate }}</h2>
+
+        <div class="grid">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.code' | translate }}</mat-label>
+            <input matInput [(ngModel)]="d.code" name="code" dir="ltr" required maxlength="20" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.discountType' | translate }}</mat-label>
+            <mat-select [(ngModel)]="d.discountType" name="discountType">
+              <mat-option value="Percent">{{ 'platformCoupons.percent' | translate }}</mat-option>
+              <mat-option value="Fixed">{{ 'platformCoupons.fixed' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.value' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="d.value" name="value" min="1" required />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.maxDiscount' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="d.maxDiscountEgp" name="maxDiscountEgp" min="1" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.titleAr' | translate }}</mat-label>
+            <input matInput [(ngModel)]="d.titleAr" name="titleAr" required maxlength="200" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.titleEn' | translate }}</mat-label>
+            <input matInput [(ngModel)]="d.titleEn" name="titleEn" required maxlength="200" dir="ltr" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.descriptionAr' | translate }}</mat-label>
+            <input matInput [(ngModel)]="d.descriptionAr" name="descriptionAr" maxlength="1000" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.descriptionEn' | translate }}</mat-label>
+            <input matInput [(ngModel)]="d.descriptionEn" name="descriptionEn" maxlength="1000" dir="ltr" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.validFrom' | translate }}</mat-label>
+            <input matInput type="date" [(ngModel)]="d.validFrom" name="validFrom" required />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.validTo' | translate }}</mat-label>
+            <input matInput type="date" [(ngModel)]="d.validTo" name="validTo" required />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.maxRedemptions' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="d.maxRedemptions" name="maxRedemptions" min="1" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.perPatientLimit' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="d.perPatientLimit" name="perPatientLimit" min="1" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.funding' | translate }}</mat-label>
+            <mat-select [(ngModel)]="d.funding" name="funding">
+              <mat-option value="Clinic">{{ 'platformCoupons.fundingClinic' | translate }}</mat-option>
+              <mat-option value="Platform">{{ 'platformCoupons.fundingPlatform' | translate }}</mat-option>
+            </mat-select>
+            <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'platformCoupons.clinics' | translate }}</mat-label>
+            <mat-select
+              [(ngModel)]="d.appliesToAllClinics"
+              name="appliesToAllClinics"
+              (ngModelChange)="onScopeChange($event)"
+            >
+              <mat-option [value]="true">{{ 'platformCoupons.allClinics' | translate }}</mat-option>
+              <mat-option [value]="false">{{ 'platformCoupons.selectedClinics' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (!d.appliesToAllClinics) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
+            <mat-label>{{ 'platformCoupons.pickClinics' | translate }}</mat-label>
+            <mat-select [(ngModel)]="d.clinicIds" name="clinicIds" multiple>
+              @for (clinic of clinics(); track clinic.id) {
+                <mat-option [value]="clinic.id">{{ clinicName(clinic) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <label class="check">
+          <input type="checkbox" [(ngModel)]="d.isActive" name="isActive" />
+          <span>{{ 'platformCoupons.isActive' | translate }}</span>
+        </label>
+
+        <div class="actions">
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            <mat-icon>save</mat-icon>{{ 'platformCoupons.save' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="cancel()">
+            {{ 'platformCoupons.cancel' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (!loading() && rows().length === 0) {
+      <div class="empty">
+        <mat-icon>sell</mat-icon>
+        <p>{{ 'platformCoupons.empty' | translate }}</p>
+      </div>
+    }
+
+    @for (coupon of rows(); track coupon.id) {
+      <article class="coupon">
+        <div class="coupon-head">
+          <strong dir="ltr">{{ coupon.code }}</strong>
+          <span class="state" [class.off]="!coupon.isActive">
+            {{ (coupon.isActive ? 'platformCoupons.active' : 'platformCoupons.inactive') | translate }}
+          </span>
+          <span class="state">{{ 'platformCoupons.redemptions' | translate: { count: coupon.redemptionsCount } }}</span>
+        </div>
+        <h3>{{ title(coupon) }}</h3>
+        <p class="muted">{{ 'platformCoupons.discount' | translate: { value: coupon.value, type: coupon.discountType } }}</p>
+        <p class="muted">
+          {{ 'platformCoupons.dates' | translate: { from: coupon.validFrom, to: coupon.validTo } }}
+        </p>
+        <p class="muted">
+          {{
+            (coupon.appliesToAllClinics ? 'platformCoupons.reachesAll' : 'platformCoupons.reachesSelected')
+              | translate: { count: coupon.clinics.length }
+          }}
+          · {{ 'platformCoupons.fundedBy' | translate }}:
+          {{ (coupon.funding === 'Platform' ? 'platformCoupons.fundingPlatform' : 'platformCoupons.fundingClinic') | translate }}
+        </p>
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="startEdit(coupon)">
+            <mat-icon>edit</mat-icon>{{ 'platformCoupons.edit' | translate }}
+          </button>
+          <button mat-stroked-button type="button" (click)="remove(coupon)">
+            <mat-icon>delete</mat-icon>{{ 'platformCoupons.delete' | translate }}
+          </button>
+        </div>
+      </article>
+    }
+  `,
+  styles: `
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .range,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 0.75rem 1rem;
+    }
+    .wide {
+      width: 100%;
+    }
+    .coupon-form {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-block: 1rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+    .coupon {
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-block: 1rem;
+      display: grid;
+      gap: 0.35rem;
+    }
+    .coupon-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .state {
+      font-size: 0.8rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      background: var(--mat-sys-surface-container-high);
+    }
+    .state.off {
+      opacity: 0.7;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      opacity: 0.7;
+    }
+    .muted {
+      opacity: 0.75;
+    }
+  `,
+})
+export class PlatformCouponsPage {
+  private readonly api = inject(ConsoleApi);
+  private readonly toast = inject(ToastService);
+  private readonly languages = inject(LanguageService);
+
+  protected readonly rows = signal<PlatformCoupon[]>([]);
+  protected readonly clinics = signal<Clinic[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly search = signal('');
+  protected readonly draft = signal<CouponDraft | null>(null);
+  protected readonly editingId = signal<string | null>(null);
+
+  constructor() {
+    void this.load();
+    void this.loadClinics();
+  }
+
+  protected title(coupon: PlatformCoupon): string {
+    return localized(this.languages.language(), coupon.titleAr, coupon.titleEn);
+  }
+
+  protected clinicName(clinic: Clinic): string {
+    return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
+  }
+
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const page = await this.first(this.api.platformCoupons(this.search() || null, 1, 100));
+      this.rows.set(page);
+    } catch {
+      this.toast.error('platformCoupons.loadFailed');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected startNew(): void {
+    this.editingId.set(null);
+    this.draft.set({
+      code: '',
+      titleAr: '',
+      titleEn: '',
+      descriptionAr: '',
+      descriptionEn: '',
+      discountType: 'Percent',
+      value: 10,
+      maxDiscountEgp: null,
+      validFrom: '',
+      validTo: '',
+      maxRedemptions: null,
+      perPatientLimit: 1,
+      isActive: true,
+      appliesToAllClinics: true,
+      clinicIds: [],
+      funding: 'Clinic',
+    });
+  }
+
+  protected startEdit(coupon: PlatformCoupon): void {
+    this.editingId.set(coupon.id);
+    this.draft.set({
+      code: coupon.code,
+      titleAr: coupon.titleAr,
+      titleEn: coupon.titleEn,
+      descriptionAr: coupon.descriptionAr ?? '',
+      descriptionEn: coupon.descriptionEn ?? '',
+      discountType: coupon.discountType,
+      value: coupon.value,
+      maxDiscountEgp: coupon.maxDiscountEgp,
+      validFrom: coupon.validFrom,
+      validTo: coupon.validTo,
+      maxRedemptions: coupon.maxRedemptions,
+      perPatientLimit: coupon.perPatientLimit,
+      isActive: coupon.isActive,
+      appliesToAllClinics: coupon.appliesToAllClinics,
+      clinicIds: coupon.clinics.map((c) => c.clinicId),
+      funding: coupon.funding,
+    });
+  }
+
+  protected cancel(): void {
+    this.draft.set(null);
+    this.editingId.set(null);
+  }
+
+  protected onScopeChange(all: boolean): void {
+    const draft = this.draft();
+    if (draft && all) {
+      this.draft.set({ ...draft, appliesToAllClinics: true, clinicIds: [] });
+    }
+  }
+
+  protected async save(): Promise<void> {
+    const draft = this.draft();
+    if (!draft) {
+      return;
+    }
+
+    const input: PlatformCouponInput = {
+      code: draft.code.trim().toUpperCase(),
+      titleAr: draft.titleAr.trim(),
+      titleEn: draft.titleEn.trim(),
+      descriptionAr: draft.descriptionAr.trim() || null,
+      descriptionEn: draft.descriptionEn.trim() || null,
+      discountType: draft.discountType,
+      value: draft.value ?? 0,
+      maxDiscountEgp: draft.maxDiscountEgp,
+      validFrom: draft.validFrom,
+      validTo: draft.validTo,
+      maxRedemptions: draft.maxRedemptions,
+      perPatientLimit: draft.perPatientLimit ?? 1,
+      isActive: draft.isActive,
+      appliesToAllClinics: draft.appliesToAllClinics,
+      clinicIds: draft.appliesToAllClinics ? [] : draft.clinicIds,
+      funding: draft.funding,
+    };
+
+    this.saving.set(true);
+    try {
+      const id = this.editingId();
+      if (id) {
+        await this.first(this.api.updatePlatformCoupon(id, input));
+        this.toast.success('platformCoupons.saved');
+      } else {
+        await this.first(this.api.createPlatformCoupon(input));
+        this.toast.success('platformCoupons.created');
+      }
+
+      this.cancel();
+      await this.load();
+    } catch {
+      // The API's own message is the one that says which field it refused; the toast keeps it visible.
+      this.toast.error('platformCoupons.saveFailed');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async remove(coupon: PlatformCoupon): Promise<void> {
+    this.saving.set(true);
+    try {
+      await this.first(this.api.deletePlatformCoupon(coupon.id));
+      this.toast.success('platformCoupons.deleted');
+      await this.load();
+    } catch {
+      this.toast.error('platformCoupons.deleteFailed');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private async loadClinics(): Promise<void> {
+    try {
+      const page = await this.first(this.api.clinics(1, 100));
+      this.clinics.set(page);
+    } catch {
+      // The picker stays empty; the coupon can still be for every clinic.
+    }
+  }
+
+  private first<T>(source: { subscribe: (next: (value: T) => void, error: (error: unknown) => void) => unknown }): Promise<T> {
+    return new Promise<T>((resolve, reject) => source.subscribe(resolve, reject));
+  }
+}
