@@ -449,7 +449,7 @@
     "hideReasonConfirm": "Hide the offer",
     "decisionNote": "Why it was hidden: {{note}}",
     "allClinics": "All clinics",
-    "selectedClinics": "{{count}} selected clinics",
+    "selectedClinics": "Selected clinics: {{count}}",
     "bannerAdd": "Add a picture",
     "bannerRemove": "Remove the picture",
     "bannerSaved": "The picture is saved.",
@@ -457,7 +457,8 @@
     "bannerTooBig": "The picture must be 2 MB or smaller.",
     "bannerNotImage": "Only jpeg, png and webp pictures are accepted.",
     "bannerAlt": "The offer's picture",
-    "bannerHint": "Best at 16:9, up to 2 MB."
+    "bannerHint": "Best at 16:9, up to 2 MB.",
+    "platformOffer": "Platform offer"
   },
   "settlement": {
     "title": "Platform settlement",
