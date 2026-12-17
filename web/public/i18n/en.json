@@ -16,7 +16,8 @@
     "dryRunMode": "Dry-run mode",
     "dryRunModeHint": "The server is in DryRun mode: provisioning never touches GitHub.",
     "password": "Password",
-    "security": "Security"
+    "security": "Security",
+    "offers": "Home offers"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -415,5 +416,30 @@
     "passwordChanged": "Your password has been changed.",
     "mismatch": "The new password and its confirmation do not match.",
     "unsupported": "This console's backend has no security settings routes yet, so there is nothing here to show or change."
+  },
+  "offers": {
+    "title": "Home offers",
+    "subtitle": "A clinic's coupon works in booking as soon as it is made. What appears on the app and website home is decided here: approve it, order it, and set how long it shows.",
+    "state": "State",
+    "anyState": "Every state",
+    "pending": "Waiting for approval",
+    "approved": "On the home screen",
+    "hidden": "Hidden",
+    "empty": "No offers in this state yet.",
+    "egp": "EGP",
+    "couponDates": "Code valid {{from}} to {{to}}",
+    "position": "Position {{order}}",
+    "startsOn": "Shows from",
+    "endsOn": "Shows until",
+    "savePeriod": "Save window",
+    "approve": "Approve",
+    "hide": "Hide",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "decidedBy": "Decided by {{who}}",
+    "approvedSaved": "The offer is on the home screen.",
+    "hiddenSaved": "The offer is off the home screen.",
+    "orderSaved": "The order is saved.",
+    "periodSaved": "The display window is saved."
   }
 }

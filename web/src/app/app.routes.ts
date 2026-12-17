@@ -20,6 +20,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/clinics/clinics-list').then((m) => m.ClinicsList),
       },
       {
+        path: 'offers',
+        loadComponent: () => import('./features/offers/offers-page').then((m) => m.OffersPage),
+      },
+      {
         path: 'admins',
         loadComponent: () => import('./features/admins/admins-page').then((m) => m.AdminsPage),
       },
