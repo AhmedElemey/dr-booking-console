@@ -19,6 +19,7 @@ import {
   FeatureUpdate,
   HomeOfferRow,
   HomeOfferState,
+  OfferBanner,
   Page,
   PasswordChange,
   Platform,
@@ -228,6 +229,17 @@ export class ConsoleApi {
   /** Hiding needs a reason: the clinic made the offer, and it reads this line in its dashboard. */
   hideOffer(id: string, note: string): Observable<HomeOfferRow> {
     return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/hide`), { note });
+  }
+
+  /** The banner on top of the offer card. The API checks the type and the 2 MB ceiling; the file goes as multipart. */
+  uploadOfferBanner(id: string, file: File): Observable<OfferBanner> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<OfferBanner>(apiUrl(`/console/offers/${id}/banner`), form);
+  }
+
+  clearOfferBanner(id: string): Observable<OfferBanner> {
+    return this.http.delete<OfferBanner>(apiUrl(`/console/offers/${id}/banner`));
   }
 
   /** A new position in the console's order. Null puts the offer at the end. */
