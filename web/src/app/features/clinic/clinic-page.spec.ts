@@ -282,7 +282,7 @@ describe('ClinicPage', () => {
     );
     expect(reports?.querySelector('.unknown-chip')?.textContent).toContain('Unknown');
     expect(reports?.textContent).not.toContain('Off');
-    expect(reports?.textContent).toContain("The clinic's answer did not include this switch.");
+    expect(reports?.textContent).toContain("The clinic's response did not include this key.");
     // Nothing is known about it, so nothing is claimed about it: the supervisor can still set it.
     expect(
       [...(reports?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim()),

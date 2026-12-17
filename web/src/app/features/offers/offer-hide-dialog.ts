@@ -10,6 +10,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 export interface OfferHideData {
   title: string;
   code: string;
+  /** The platform's own offer: its reason is kept for the record, not read by a clinic. */
+  platformOffer?: boolean;
 }
 
 /**
@@ -34,7 +36,9 @@ export interface OfferHideData {
           [name]="'note'"
           cdkFocusInitial
         ></textarea>
-        <mat-hint>{{ 'offers.hideReasonHint' | translate }}</mat-hint>
+        <mat-hint>{{
+          (data.platformOffer ? 'offers.hideReasonHintPlatform' : 'offers.hideReasonHint') | translate
+        }}</mat-hint>
       </mat-form-field>
       @if (missing()) {
         <p class="error">{{ 'offers.hideReasonRequired' | translate }}</p>

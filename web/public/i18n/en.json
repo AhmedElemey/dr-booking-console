@@ -230,7 +230,7 @@
     "useDefault": "Use default",
     "overridden": "set for this clinic",
     "defaultValue": "Default",
-    "switchesHint": "Every switch is on unless this clinic overrides it. Turn one on or off to override it for this clinic only.",
+    "switchesHint": "Every feature is on unless this clinic overrides it. Turn one on or off to change it for this clinic only.",
     "deposit": "Booking deposit",
     "depositAmount": "Deposit (EGP)",
     "audit": "Audit trail",
@@ -257,7 +257,7 @@
     "membersEmpty": "No one is on this clinic's team yet.",
     "memberAdminChanged": "Clinic admin updated.",
     "unknown": "Unknown",
-    "unknownHint": "The clinic's answer did not include this switch."
+    "unknownHint": "The clinic's response did not include this key."
   },
   "tabs": {
     "features": "Features",
@@ -445,7 +445,7 @@
     "periodSaved": "The display window is saved.",
     "hideReasonTitle": "Why is this offer coming off the home screen?",
     "hideReasonLabel": "A line for the clinic",
-    "hideReasonHint": "The clinic sees this in its dashboard, so say what it can fix.",
+    "hideReasonHint": "Say what the clinic can change to bring the offer back.",
     "hideReasonRequired": "Write a line for the clinic first.",
     "hideReasonConfirm": "Hide the offer",
     "decisionNote": "Why it was hidden: {{note}}",
@@ -459,7 +459,9 @@
     "bannerNotImage": "Only jpeg, png and webp pictures are accepted.",
     "bannerAlt": "The offer's picture",
     "bannerHint": "Best at 16:9, up to 2 MB.",
-    "platformOffer": "Platform offer"
+    "platformOffer": "Platform offer",
+    "decidedByMigration": "Approved automatically (it was live before reviews began)",
+    "hideReasonHintPlatform": "Write why it is hidden, for the record."
   },
   "settlement": {
     "title": "Platform settlement",
