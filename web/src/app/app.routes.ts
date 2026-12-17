@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/offers/offers-page').then((m) => m.OffersPage),
       },
       {
+        path: 'settlement',
+        loadComponent: () =>
+          import('./features/offers/platform-settlement-page').then((m) => m.PlatformSettlementPage),
+      },
+      {
         path: 'admins',
         loadComponent: () => import('./features/admins/admins-page').then((m) => m.AdminsPage),
       },

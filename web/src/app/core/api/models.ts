@@ -238,6 +238,27 @@ export interface OfferBanner {
   bannerUrl: string | null;
 }
 
+/** One line of the platform's own bill: what one platform coupon cost at one clinic. */
+export interface PlatformSettlementRow {
+  couponId: string;
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  clinicId: string | null;
+  clinicNameAr: string | null;
+  clinicNameEn: string | null;
+  redemptions: number;
+  discountEgp: number;
+}
+
+export interface PlatformSettlement {
+  from: string;
+  to: string;
+  rows: PlatformSettlementRow[];
+  redemptions: number;
+  discountEgp: number;
+}
+
 export interface HomeOfferRow {
   id: string;
   couponId: string;
