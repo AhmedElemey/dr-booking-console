@@ -227,3 +227,33 @@ export interface ClinicFilters {
   search?: string;
   active?: boolean | null;
 }
+
+/** Where a clinic's offer stands on the platform home screen. */
+export type HomeOfferState = 'Pending' | 'Approved' | 'Hidden';
+
+/** One clinic offer's place on the home screen, as `GET /console/offers` lists it. */
+export interface HomeOfferRow {
+  id: string;
+  couponId: string;
+  clinicId: string | null;
+  clinicNameAr: string | null;
+  clinicNameEn: string | null;
+  clinicSlug: string | null;
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  discountType: 'Percent' | 'Fixed';
+  value: number;
+  maxDiscountEgp: number | null;
+  validFrom: string;
+  validTo: string;
+  isActive: boolean;
+  state: HomeOfferState;
+  sortOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  bannerUrl: string | null;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}

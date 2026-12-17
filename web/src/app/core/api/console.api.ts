@@ -17,6 +17,8 @@ import {
   ConsoleSession,
   FeatureDefinition,
   FeatureUpdate,
+  HomeOfferRow,
+  HomeOfferState,
   Page,
   PasswordChange,
   Platform,
@@ -210,6 +212,31 @@ export class ConsoleApi {
     return this.http.get<Specialty[]>(apiUrl('/specialties'), {
       headers: { 'Accept-Language': language },
     });
+  }
+
+  /** The home screen's offers, every clinic's, whatever their state: what the console approves, orders and windows. */
+  homeOffers(state: HomeOfferState | null, page = 1, pageSize = 20): Observable<Page<HomeOfferRow>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (state) params = params.set('state', state);
+    return this.http.get<Page<HomeOfferRow>>(apiUrl('/console/offers'), { params, context: QUIET });
+  }
+
+  approveOffer(id: string): Observable<HomeOfferRow> {
+    return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/approve`), {});
+  }
+
+  hideOffer(id: string): Observable<HomeOfferRow> {
+    return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/hide`), {});
+  }
+
+  /** A new position in the console's order. Null puts the offer at the end. */
+  orderOffer(id: string, sortOrder: number | null): Observable<HomeOfferRow> {
+    return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/order`), { sortOrder });
+  }
+
+  /** The display window only: the coupon keeps its own dates, so this never changes what the code is worth. */
+  setOfferPeriod(id: string, startsAt: string | null, endsAt: string | null): Observable<HomeOfferRow> {
+    return this.http.put<HomeOfferRow>(apiUrl(`/console/offers/${id}/period`), { startsAt, endsAt });
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {

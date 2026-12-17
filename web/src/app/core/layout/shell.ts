@@ -36,6 +36,10 @@ import { LanguageService } from '../i18n/language.service';
           <mat-icon>local_hospital</mat-icon>
           <span class="shell-nav-label">{{ 'shell.clinics' | translate }}</span>
         </a>
+        <a routerLink="/offers" routerLinkActive="active">
+          <mat-icon>campaign</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.offers' | translate }}</span>
+        </a>
         <a routerLink="/admins" routerLinkActive="active">
           <mat-icon>admin_panel_settings</mat-icon>
           <span class="shell-nav-label">{{ 'shell.admins' | translate }}</span>
