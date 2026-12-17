@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -68,6 +68,14 @@ interface PeriodDraft {
       </div>
     }
 
+    <input
+      #bannerInput
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      class="hidden-input"
+      (change)="uploadBanner($event)"
+    />
+
     <div class="offer-list">
       @for (offer of ordered(); track offer.id) {
         <article class="offer-row" [class.is-hidden]="offer.state === 'Hidden'">
@@ -79,6 +87,10 @@ interface PeriodDraft {
             <code class="offer-code">{{ offer.code }}</code>
             <span class="offer-state" [attr.data-state]="offer.state">{{ stateLabel(offer.state) | translate }}</span>
           </div>
+
+          @if (offer.bannerUrl) {
+            <img class="offer-banner" [src]="offer.bannerUrl" [alt]="'offers.bannerAlt' | translate" />
+          }
 
           @if (offer.decisionNote) {
             <p class="offer-note">{{ 'offers.decisionNote' | translate: { note: offer.decisionNote } }}</p>
@@ -133,6 +145,24 @@ interface PeriodDraft {
             >
               <mat-icon>visibility_off</mat-icon>{{ 'offers.hide' | translate }}
             </button>
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving() === offer.id"
+              (click)="pickBanner(offer)"
+            >
+              <mat-icon>add_photo_alternate</mat-icon>{{ 'offers.bannerAdd' | translate }}
+            </button>
+            @if (offer.bannerUrl) {
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving() === offer.id"
+                (click)="removeBanner(offer)"
+              >
+                <mat-icon>hide_image</mat-icon>{{ 'offers.bannerRemove' | translate }}
+              </button>
+            }
             <button
               mat-button
               type="button"
@@ -263,6 +293,7 @@ interface PeriodDraft {
 })
 export class OffersPage {
   private readonly api = inject(ConsoleApi);
+  private readonly bannerInput = viewChild<ElementRef<HTMLInputElement>>('bannerInput');
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly languages = inject(LanguageService);
@@ -317,6 +348,59 @@ export class OffersPage {
 
   protected async approve(offer: HomeOfferRow): Promise<void> {
     await this.run(offer, this.api.approveOffer(offer.id), 'offers.approvedSaved');
+  }
+
+  /** Which offer the hidden file input is choosing a picture for. */
+  private bannerFor: HomeOfferRow | null = null;
+
+  protected pickBanner(offer: HomeOfferRow): void {
+    this.bannerFor = offer;
+    this.bannerInput()?.nativeElement.click();
+  }
+
+  protected uploadBanner(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const offer = this.bannerFor;
+    // The same file can be picked twice in a row, so the input is cleared before anything else.
+    input.value = '';
+    this.bannerFor = null;
+    if (!file || !offer) {
+      return;
+    }
+
+    // The API checks both as well; saying it here saves a round trip and tells the console before it waits.
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.error('offers.bannerTooBig');
+      return;
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.toast.error('offers.bannerNotImage');
+      return;
+    }
+
+    this.saving.set(offer.id);
+    this.api.uploadOfferBanner(offer.id, file).subscribe({
+      next: () => {
+        this.saving.set(null);
+        this.toast.success('offers.bannerSaved');
+        void this.load();
+      },
+      error: () => this.saving.set(null),
+    });
+  }
+
+  protected removeBanner(offer: HomeOfferRow): void {
+    this.saving.set(offer.id);
+    this.api.clearOfferBanner(offer.id).subscribe({
+      next: () => {
+        this.saving.set(null);
+        this.toast.success('offers.bannerRemoved');
+        void this.load();
+      },
+      error: () => this.saving.set(null),
+    });
   }
 
   /** The reason comes first: the clinic reads it, so the console cannot hide an offer without saying why. */
