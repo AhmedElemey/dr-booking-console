@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -42,8 +42,9 @@ type Step = 'credentials' | 'enrol' | 'verify';
 
       @if (step() === 'credentials') {
         <form class="login-card" [formGroup]="form" (ngSubmit)="submitCredentials()" novalidate>
-          <span class="shell-logo large" aria-hidden="true"><mat-icon>nightlight</mat-icon></span>
-          <h1>{{ platform.name() }}</h1>
+          <h1 class="login-lockup">
+            <img class="shell-lockup large" [src]="lockup()" [alt]="platform.name()" />
+          </h1>
           <p class="muted login-subtitle">
             {{ 'login.subtitleBefore' | translate
             }}<span class="product-name">{{ platform.name() }}</span
@@ -190,6 +191,11 @@ export class Login {
   private readonly route = inject(ActivatedRoute);
   protected readonly platform = inject(PlatformService);
   protected readonly languages = inject(LanguageService);
+
+  /** The Dr. lockup in the language currently shown: Latin for English, Arabic for Arabic. */
+  protected readonly lockup = computed(
+    () => `/branding/lockup-${this.languages.language() === 'ar' ? 'arabic' : 'latin'}-onlight.svg`,
+  );
 
   protected readonly step = signal<Step>('credentials');
   protected readonly busy = signal(false);
