@@ -40,11 +40,11 @@ import { ToastService } from '../../core/http/toast.service';
     <div class="range">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'settlement.from' | translate }}</mat-label>
-        <input matInput type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" name="from" />
+        <input matInput type="date" [attr.lang]="dateLanguage()" [ngModel]="from()" (ngModelChange)="from.set($event)" name="from" />
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'settlement.to' | translate }}</mat-label>
-        <input matInput type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" name="to" />
+        <input matInput type="date" [attr.lang]="dateLanguage()" [ngModel]="to()" (ngModelChange)="to.set($event)" name="to" />
       </mat-form-field>
       <button mat-flat-button type="button" (click)="load()">
         <mat-icon>search</mat-icon>{{ 'settlement.show' | translate }}
@@ -161,6 +161,11 @@ export class PlatformSettlementPage {
 
   protected title(row: PlatformSettlementRow): string {
     return localized(this.languages.language(), row.titleAr, row.titleEn);
+  }
+
+  // The date field's format is the browser's, and it reads the element's language where the browser honours it.
+  protected dateLanguage(): string {
+    return this.languages.language();
   }
 
   protected clinicName(row: PlatformSettlementRow): string {
