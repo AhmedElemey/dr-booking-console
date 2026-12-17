@@ -443,7 +443,7 @@
     "periodSaved": "تم حفظ مدة الظهور.",
     "hideReasonTitle": "لماذا يُزال هذا العرض من الصفحة الرئيسية؟",
     "hideReasonLabel": "سطر للعيادة",
-    "hideReasonHint": "العيادة تقرأ هذا في لوحتها، فاكتب ما تستطيع تعديله.",
+    "hideReasonHint": "تقرأ العيادة هذا السطر في لوحة التحكم، فاذكر ما يمكنها تعديله.",
     "hideReasonRequired": "اكتب سطرًا للعيادة أولًا.",
     "hideReasonConfirm": "إخفاء العرض",
     "decisionNote": "سبب الإخفاء: {{note}}"
