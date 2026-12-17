@@ -240,10 +240,6 @@ export class ConsoleApi {
     return this.http.put<PlatformCoupon>(apiUrl(`/console/platform-coupons/${id}`), input);
   }
 
-  deletePlatformCoupon(id: string): Observable<void> {
-    return this.http.delete<void>(apiUrl(`/console/platform-coupons/${id}`));
-  }
-
   /** The platform's own bill: platform-funded redemptions only, by coupon and clinic, over clinic-local days. */
   platformSettlement(from: string, to: string): Observable<PlatformSettlement> {
     const params = new HttpParams().set('from', from).set('to', to);

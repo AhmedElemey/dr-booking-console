@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ConsoleApi } from '../../core/api/console.api';
 import { Clinic, PlatformCoupon, PlatformCouponInput } from '../../core/api/models';
@@ -210,10 +210,8 @@ interface CouponDraft {
           <span class="state">{{ 'platformCoupons.redemptions' | translate: { count: coupon.redemptionsCount } }}</span>
         </div>
         <h3>{{ title(coupon) }}</h3>
-        <p class="muted">{{ 'platformCoupons.discount' | translate: { value: coupon.value, type: coupon.discountType } }}</p>
-        <p class="muted">
-          {{ 'platformCoupons.dates' | translate: { from: coupon.validFrom, to: coupon.validTo } }}
-        </p>
+        <p class="muted">{{ discountLabel(coupon) }}</p>
+        <p class="muted">{{ datesLabel(coupon) }}</p>
         <p class="muted">
           {{
             (coupon.appliesToAllClinics ? 'platformCoupons.reachesAll' : 'platformCoupons.reachesSelected')
@@ -225,9 +223,6 @@ interface CouponDraft {
         <div class="actions">
           <button mat-stroked-button type="button" (click)="startEdit(coupon)">
             <mat-icon>edit</mat-icon>{{ 'platformCoupons.edit' | translate }}
-          </button>
-          <button mat-stroked-button type="button" (click)="remove(coupon)">
-            <mat-icon>delete</mat-icon>{{ 'platformCoupons.delete' | translate }}
           </button>
         </div>
       </article>
@@ -305,6 +300,7 @@ export class PlatformCouponsPage {
   private readonly api = inject(ConsoleApi);
   private readonly toast = inject(ToastService);
   private readonly languages = inject(LanguageService);
+  private readonly translate = inject(TranslateService);
 
   protected readonly rows = signal<PlatformCoupon[]>([]);
   protected readonly clinics = signal<Clinic[]>([]);
@@ -317,6 +313,38 @@ export class PlatformCouponsPage {
   constructor() {
     void this.load();
     void this.loadClinics();
+  }
+
+  // A percent reads as a percentage of the price and a fixed amount as money, the same way the clinic's own coupons read.
+  protected discountLabel(coupon: PlatformCoupon): string {
+    const value = coupon.discountType === 'Percent'
+      ? `${coupon.value}%`
+      : `${coupon.value} ${this.translate.instant('platformCoupons.currency')}`;
+    return this.translate.instant(
+      coupon.discountType === 'Percent' ? 'platformCoupons.percentOff' : 'platformCoupons.fixedOff',
+      { value },
+    );
+  }
+
+  protected datesLabel(coupon: PlatformCoupon): string {
+    return this.translate.instant('platformCoupons.dates', {
+      from: this.dateLabel(coupon.validFrom),
+      to: this.dateLabel(coupon.validTo),
+    });
+  }
+
+  private dateLabel(day: string): string {
+    const [year, month, date] = day.slice(0, 10).split('-').map(Number);
+    if (!year || !month || !date) {
+      return day;
+    }
+
+    return new Intl.DateTimeFormat(this.languages.language() === 'en' ? 'en-GB' : 'ar-EG', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, date)));
   }
 
   protected title(coupon: PlatformCoupon): string {
@@ -436,19 +464,6 @@ export class PlatformCouponsPage {
     } catch {
       // The API's own message is the one that says which field it refused; the toast keeps it visible.
       this.toast.error('platformCoupons.saveFailed');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  protected async remove(coupon: PlatformCoupon): Promise<void> {
-    this.saving.set(true);
-    try {
-      await this.first(this.api.deletePlatformCoupon(coupon.id));
-      this.toast.success('platformCoupons.deleted');
-      await this.load();
-    } catch {
-      this.toast.error('platformCoupons.deleteFailed');
     } finally {
       this.saving.set(false);
     }
