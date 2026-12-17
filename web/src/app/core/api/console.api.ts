@@ -21,6 +21,7 @@ import {
   HomeOfferState,
   OfferBanner,
   Page,
+  PlatformSettlement,
   PasswordChange,
   Platform,
   PlatformAdmin,
@@ -220,6 +221,12 @@ export class ConsoleApi {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     if (state) params = params.set('state', state);
     return this.http.get<Page<HomeOfferRow>>(apiUrl('/console/offers'), { params, context: QUIET });
+  }
+
+  /** The platform's own bill: platform-funded redemptions only, by coupon and clinic, over clinic-local days. */
+  platformSettlement(from: string, to: string): Observable<PlatformSettlement> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<PlatformSettlement>(apiUrl('/console/platform-coupons/settlement'), { params });
   }
 
   approveOffer(id: string): Observable<HomeOfferRow> {

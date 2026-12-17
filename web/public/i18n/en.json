@@ -17,7 +17,8 @@
     "dryRunModeHint": "The server is in DryRun mode: provisioning never touches GitHub.",
     "password": "Password",
     "security": "Security",
-    "offers": "Home offers"
+    "offers": "Home offers",
+    "settlement": "Platform settlement"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -455,5 +456,20 @@
     "bannerNotImage": "Only jpeg, png and webp pictures are accepted.",
     "bannerAlt": "The offer's picture",
     "bannerHint": "Best at 16:9, up to 2 MB."
+  },
+  "settlement": {
+    "title": "Platform settlement",
+    "subtitle": "What the platform's own coupons cost it, by coupon and clinic, over the days you pick. A clinic's own coupons are not here: that discount is the clinic's.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "coupon": "Coupon",
+    "clinic": "Clinic",
+    "redemptions": "Uses",
+    "discount": "Discount",
+    "total": "Total",
+    "empty": "No platform coupon was used in these days.",
+    "failed": "The settlement could not be read.",
+    "egp": "EGP"
   }
 }

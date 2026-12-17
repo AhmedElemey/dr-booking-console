@@ -1,0 +1,68 @@
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { ToastService } from '../../core/http/toast.service';
+import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
+import { PlatformSettlementPage } from './platform-settlement-page';
+
+const row = {
+  couponId: 'c1',
+  code: 'PLATFORM10',
+  titleAr: 'خصم المنصة',
+  titleEn: 'Platform offer',
+  clinicId: 'clinic-1',
+  clinicNameAr: 'عيادة',
+  clinicNameEn: 'Smile Care',
+  redemptions: 2,
+  discountEgp: 60,
+};
+
+describe('PlatformSettlementPage', () => {
+  let fixture: ComponentFixture<PlatformSettlementPage>;
+  let http: HttpTestingController;
+
+  const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApi(),
+        ...provideTestTranslations('en'),
+        provideHttpClientTesting(),
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    fixture = TestBed.createComponent(PlatformSettlementPage);
+    fixture.detectChanges();
+    http = TestBed.inject(HttpTestingController);
+    await Promise.resolve();
+  });
+
+  afterEach(() => http.verify());
+
+  it('reads the platform bill for the days it asks for and shows the total', async () => {
+    const request = http.expectOne((r) => r.url.includes('/console/platform-coupons/settlement'));
+    // The range travels with the request, so the console never shows a different window than it asked for.
+    expect(request.request.params.get('from')).toBeTruthy();
+    expect(request.request.params.get('to')).toBeTruthy();
+    request.flush({ from: '2026-11-17', to: '2026-12-17', rows: [row], redemptions: 2, discountEgp: 60 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text()).toContain('PLATFORM10');
+    expect(text()).toContain('Smile Care');
+    expect(text()).toContain('60.00');
+    // The clinic's own coupons are not part of this bill, and the page says so in its subtitle.
+    expect(text()).toContain("A clinic's own coupons are not here");
+  });
+
+  it('says so when nothing was used in the range', async () => {
+    http
+      .expectOne((r) => r.url.includes('/console/platform-coupons/settlement'))
+      .flush({ from: '2026-11-17', to: '2026-12-17', rows: [], redemptions: 0, discountEgp: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text()).toContain('No platform coupon was used in these days');
+  });
+});
