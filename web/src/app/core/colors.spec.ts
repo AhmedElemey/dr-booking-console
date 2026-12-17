@@ -13,7 +13,7 @@ describe('colors', () => {
     expect(contrastText('#FFFFFF')).toBe('#111827');
     expect(contrastText('#F59E0B')).toBe('#111827');
     expect(contrastText('#0F766E')).toBe('#ffffff');
-    expect(contrastText('#3F3CCF')).toBe('#ffffff');
+    expect(contrastText('#115E59')).toBe('#ffffff');
   });
 
   it('falls back to grey while a colour is being typed', () => {
