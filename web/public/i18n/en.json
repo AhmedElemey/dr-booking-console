@@ -460,7 +460,8 @@
     "bannerAlt": "The offer's picture",
     "bannerHint": "Best at 16:9, up to 2 MB.",
     "platformOffer": "Platform offer",
-    "decidedByMigration": "Decided automatically at migration"
+    "decidedByMigration": "Approved automatically (it was live before reviews began)",
+    "hideReasonHintPlatform": "Write why it is hidden, for the record."
   },
   "settlement": {
     "title": "Platform settlement",

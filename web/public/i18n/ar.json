@@ -460,7 +460,8 @@
     "bannerAlt": "صورة العرض",
     "bannerHint": "يُفضَّل أن تكون الصورة بنسبة 16:9، بحد أقصى ٢ ميجابايت.",
     "platformOffer": "عرض المنصة",
-    "decidedByMigration": "قرار تلقائي عند الترحيل"
+    "decidedByMigration": "اعتُمد تلقائيًا (عرض كان قائمًا قبل بدء المراجعة)",
+    "hideReasonHintPlatform": "اكتب سبب الإخفاء ليُحفظ في السجل."
   },
   "settlement": {
     "title": "تسوية المنصة",

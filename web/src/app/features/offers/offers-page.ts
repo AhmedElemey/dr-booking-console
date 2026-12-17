@@ -450,7 +450,7 @@ export class OffersPage {
     const note = await firstValueFrom(
       this.dialog
         .open<OfferHideDialog, OfferHideData, string | null>(OfferHideDialog, {
-          data: { title: this.title(offer), code: offer.code },
+          data: { title: this.title(offer), code: offer.code, platformOffer: offer.platformOffer },
           width: '480px',
         })
         .afterClosed(),
