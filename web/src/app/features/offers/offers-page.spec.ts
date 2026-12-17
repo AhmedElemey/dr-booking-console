@@ -1,5 +1,7 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 
 import { HomeOfferRow } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
@@ -30,6 +32,7 @@ const offer: HomeOfferRow = {
   createdAt: '2026-12-17T00:00:00Z',
   decidedBy: null,
   decidedAt: null,
+  decisionNote: null,
 };
 
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -38,6 +41,8 @@ describe('OffersPage', () => {
   let fixture: ComponentFixture<OffersPage>;
   let http: HttpTestingController;
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let closed: string | null = null;
+  const dialog = { open: vi.fn(() => ({ afterClosed: () => of(closed) })) };
 
   const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
@@ -49,6 +54,7 @@ describe('OffersPage', () => {
         ...provideTestTranslations('en'),
         provideHttpClientTesting(),
         { provide: ToastService, useValue: toast },
+        { provide: MatDialog, useValue: dialog },
       ],
     });
     fixture = TestBed.createComponent(OffersPage);
@@ -85,6 +91,37 @@ describe('OffersPage', () => {
     expect(text()).toContain('On the home screen');
     expect(text()).toContain('admin@console.test');
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('hiding an offer asks for a reason first and sends it with the request', async () => {
+    closed = 'The photo is too small to read.';
+    const hide = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((button) => (button.textContent ?? '').includes('Hide'));
+    expect(hide).toBeDefined();
+    hide!.click();
+    await tick();
+
+    expect(dialog.open).toHaveBeenCalled();
+    const request = http.expectOne((r) => r.url.endsWith('/console/offers/offer-1/hide'));
+    expect(request.request.body).toEqual({ note: 'The photo is too small to read.' });
+    request.flush({ ...offer, state: 'Hidden', decisionNote: 'The photo is too small to read.' });
+    await tick();
+    fixture.detectChanges();
+
+    expect(text()).toContain('Why it was hidden: The photo is too small to read.');
+  });
+
+  it('a reason the console cancels sends nothing', async () => {
+    closed = null;
+    const hide = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((button) => (button.textContent ?? '').includes('Hide'));
+    hide!.click();
+    await tick();
+
+    // No request goes out, so http.verify() in afterEach stays clean and nothing was hidden.
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('the state filter asks for one state only', async () => {

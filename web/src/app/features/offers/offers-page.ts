@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -8,11 +9,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { firstValueFrom } from 'rxjs';
+
 import { ConsoleApi } from '../../core/api/console.api';
 import { HomeOfferRow, HomeOfferState } from '../../core/api/models';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
 import { ToastService } from '../../core/http/toast.service';
+import { OfferHideData, OfferHideDialog } from './offer-hide-dialog';
 
 /** A display window the console is editing, as the two date fields hold it. */
 interface PeriodDraft {
@@ -75,6 +79,10 @@ interface PeriodDraft {
             <code class="offer-code">{{ offer.code }}</code>
             <span class="offer-state" [attr.data-state]="offer.state">{{ stateLabel(offer.state) | translate }}</span>
           </div>
+
+          @if (offer.decisionNote) {
+            <p class="offer-note">{{ 'offers.decisionNote' | translate: { note: offer.decisionNote } }}</p>
+          }
 
           <p class="offer-meta">
             <span>{{ clinicName(offer) }}</span>
@@ -255,6 +263,7 @@ interface PeriodDraft {
 })
 export class OffersPage {
   private readonly api = inject(ConsoleApi);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly languages = inject(LanguageService);
 
@@ -310,8 +319,21 @@ export class OffersPage {
     await this.run(offer, this.api.approveOffer(offer.id), 'offers.approvedSaved');
   }
 
+  /** The reason comes first: the clinic reads it, so the console cannot hide an offer without saying why. */
   protected async hide(offer: HomeOfferRow): Promise<void> {
-    await this.run(offer, this.api.hideOffer(offer.id), 'offers.hiddenSaved');
+    const note = await firstValueFrom(
+      this.dialog
+        .open<OfferHideDialog, OfferHideData, string | null>(OfferHideDialog, {
+          data: { title: this.title(offer), code: offer.code },
+          width: '480px',
+        })
+        .afterClosed(),
+    );
+    if (!note) {
+      return;
+    }
+
+    await this.run(offer, this.api.hideOffer(offer.id, note), 'offers.hiddenSaved');
   }
 
   /** The list in the order the home screen will use, so a move always passes the neighbour on screen. */

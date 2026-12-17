@@ -440,6 +440,12 @@
     "approvedSaved": "The offer is on the home screen.",
     "hiddenSaved": "The offer is off the home screen.",
     "orderSaved": "The order is saved.",
-    "periodSaved": "The display window is saved."
+    "periodSaved": "The display window is saved.",
+    "hideReasonTitle": "Why is this offer coming off the home screen?",
+    "hideReasonLabel": "A line for the clinic",
+    "hideReasonHint": "The clinic sees this in its dashboard, so say what it can fix.",
+    "hideReasonRequired": "Write a line for the clinic first.",
+    "hideReasonConfirm": "Hide the offer",
+    "decisionNote": "Why it was hidden: {{note}}"
   }
 }

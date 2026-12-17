@@ -440,6 +440,12 @@
     "approvedSaved": "أصبح العرض ظاهرًا في الصفحة الرئيسية.",
     "hiddenSaved": "أُزيل العرض من الصفحة الرئيسية.",
     "orderSaved": "تم حفظ الترتيب.",
-    "periodSaved": "تم حفظ مدة الظهور."
+    "periodSaved": "تم حفظ مدة الظهور.",
+    "hideReasonTitle": "لماذا يُزال هذا العرض من الصفحة الرئيسية؟",
+    "hideReasonLabel": "سطر للعيادة",
+    "hideReasonHint": "تقرأ العيادة هذا السطر في لوحة التحكم، فاذكر ما يمكنها تعديله.",
+    "hideReasonRequired": "اكتب سطرًا للعيادة أولًا.",
+    "hideReasonConfirm": "إخفاء العرض",
+    "decisionNote": "سبب الإخفاء: {{note}}"
   }
 }
