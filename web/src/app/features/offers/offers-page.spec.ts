@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HomeOfferRow } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
-import { OffersPage } from './offers-page';
+import { cairoDate, cairoDayBoundary, OffersPage } from './offers-page';
 
 const offer: HomeOfferRow = {
   id: 'offer-1',
@@ -101,5 +101,23 @@ describe('OffersPage', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('No offers in this state yet');
+  });
+});
+
+describe('cairoDayBoundary', () => {
+  it('turns a Cairo day into the UTC instants the API stores', () => {
+    // Cairo is two hours ahead in winter: the day starts at 22:00 UTC the evening before and ends at 21:59:59 UTC.
+    expect(cairoDayBoundary('2026-12-31', 'start')).toBe('2026-12-30T22:00:00.000Z');
+    expect(cairoDayBoundary('2026-12-31', 'end')).toBe('2026-12-31T21:59:59.000Z');
+  });
+
+  it('follows summer time, when Cairo is three hours ahead', () => {
+    expect(cairoDayBoundary('2027-07-01', 'start')).toBe('2027-06-30T21:00:00.000Z');
+    expect(cairoDayBoundary('2027-07-01', 'end')).toBe('2027-07-01T20:59:59.000Z');
+  });
+
+  it('reads a stored instant back as its Cairo day', () => {
+    expect(cairoDate('2026-12-30T22:00:00.000Z')).toBe('2026-12-31');
+    expect(cairoDate('2026-12-31T21:59:59.000Z')).toBe('2026-12-31');
   });
 });

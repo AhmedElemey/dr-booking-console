@@ -65,7 +65,7 @@ interface PeriodDraft {
     }
 
     <div class="offer-list">
-      @for (offer of offers(); track offer.id) {
+      @for (offer of ordered(); track offer.id) {
         <article class="offer-row" [class.is-hidden]="offer.state === 'Hidden'">
           <div class="offer-head">
             <span class="offer-discount">
@@ -128,8 +128,8 @@ interface PeriodDraft {
             <button
               mat-button
               type="button"
-              [disabled]="saving() === offer.id"
-              (click)="move(offer, -10)"
+              [disabled]="saving() === offer.id || !canMove(offer, -1)"
+              (click)="move(offer, -1)"
               [attr.aria-label]="'offers.moveUp' | translate"
             >
               <mat-icon>arrow_upward</mat-icon>
@@ -137,8 +137,8 @@ interface PeriodDraft {
             <button
               mat-button
               type="button"
-              [disabled]="saving() === offer.id"
-              (click)="move(offer, 10)"
+              [disabled]="saving() === offer.id || !canMove(offer, 1)"
+              (click)="move(offer, 1)"
               [attr.aria-label]="'offers.moveDown' | translate"
             >
               <mat-icon>arrow_downward</mat-icon>
@@ -314,16 +314,64 @@ export class OffersPage {
     await this.run(offer, this.api.hideOffer(offer.id), 'offers.hiddenSaved');
   }
 
-  /** Ten apart, the same spacing the migration used, so one press always moves an offer past its neighbour. */
-  protected async move(offer: HomeOfferRow, by: number): Promise<void> {
-    await this.run(offer, this.api.orderOffer(offer.id, Math.max(0, offer.sortOrder + by)), 'offers.orderSaved');
+  /** The list in the order the home screen will use, so a move always passes the neighbour on screen. */
+  protected readonly ordered = computed(() =>
+    [...this.offers()].sort(
+      (a, b) => a.sortOrder - b.sortOrder || b.createdAt.localeCompare(a.createdAt),
+    ),
+  );
+
+  protected canMove(offer: HomeOfferRow, direction: -1 | 1): boolean {
+    const list = this.ordered();
+    const index = list.findIndex((row) => row.id === offer.id);
+    return direction < 0 ? index > 0 : index >= 0 && index < list.length - 1;
+  }
+
+  /**
+   * Moves an offer past its neighbour by swapping their two positions, which is the only move that always works: two
+   * offers can share a sort order, and then the swap has nothing to exchange, so the neighbour is pushed one step
+   * instead.
+   */
+  protected async move(offer: HomeOfferRow, direction: -1 | 1): Promise<void> {
+    const list = this.ordered();
+    const index = list.findIndex((row) => row.id === offer.id);
+    const neighbour = list[index + direction];
+    if (!neighbour) {
+      return;
+    }
+
+    this.saving.set(offer.id);
+    try {
+      if (neighbour.sortOrder === offer.sortOrder) {
+        const moved = direction < 0 ? neighbour : offer;
+        const pushed = direction < 0 ? offer : neighbour;
+        await this.saveOrder(pushed, moved.sortOrder + 1);
+      } else {
+        const mine = offer.sortOrder;
+        await this.saveOrder(offer, neighbour.sortOrder);
+        await this.saveOrder(neighbour, mine);
+      }
+      this.toast.success('offers.orderSaved');
+    } catch {
+      // The interceptor has already said what went wrong.
+    } finally {
+      this.saving.set(null);
+    }
+  }
+
+  private async saveOrder(offer: HomeOfferRow, sortOrder: number): Promise<void> {
+    const saved = await new Promise<HomeOfferRow>((resolve, reject) =>
+      this.api.orderOffer(offer.id, sortOrder).subscribe({ next: resolve, error: reject }),
+    );
+    this.offers.update((all) => all.map((row) => (row.id === saved.id ? saved : row)));
   }
 
   protected async savePeriod(offer: HomeOfferRow): Promise<void> {
     const draft = this.draftFor(offer);
-    const startsAt = draft.startsOn ? `${draft.startsOn}T00:00:00Z` : null;
-    // A day the console names as the end means the whole of that day, so the offer is on the home screen until midnight.
-    const endsAt = draft.endsOn ? `${draft.endsOn}T23:59:59Z` : null;
+    // The dates are the clinic's days, not UTC days: a window that starts on 1 January starts at midnight in Cairo, and
+    // one that ends on 31 January includes all of the 31st there.
+    const startsAt = draft.startsOn ? cairoDayBoundary(draft.startsOn, 'start') : null;
+    const endsAt = draft.endsOn ? cairoDayBoundary(draft.endsOn, 'end') : null;
     await this.run(offer, this.api.setOfferPeriod(offer.id, startsAt, endsAt), 'offers.periodSaved');
   }
 
@@ -366,6 +414,55 @@ export class OffersPage {
   }
 
   private dateOf(value: string | null): string {
-    return value ? value.slice(0, 10) : '';
+    return value ? cairoDate(value) : '';
   }
+}
+
+/** The clinic's zone. Egypt brings summer time back, so the offset is read per day rather than assumed. */
+const CLINIC_ZONE = 'Africa/Cairo';
+
+const partsFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: CLINIC_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** How far Cairo is from UTC at that instant, in milliseconds. */
+function zoneOffsetMs(instant: Date): number {
+  const parts = Object.fromEntries(
+    partsFormat.formatToParts(instant).map((part) => [part.type, part.value]),
+  );
+  const asUtc = Date.UTC(
+    Number(parts['year']),
+    Number(parts['month']) - 1,
+    Number(parts['day']),
+    Number(parts['hour']),
+    Number(parts['minute']),
+    Number(parts['second']),
+  );
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * The UTC instant at which `date` (yyyy-mm-dd) starts or ends in Cairo, as the API stores it. The offset is read at that
+ * day and then once more at the answer, so the two sides of a summer-time change are both right.
+ */
+export function cairoDayBoundary(date: string, edge: 'start' | 'end'): string {
+  const guess = new Date(`${date}T${edge === 'start' ? '00:00:00' : '23:59:59'}Z`);
+  const first = guess.getTime() - zoneOffsetMs(guess);
+  const corrected = guess.getTime() - zoneOffsetMs(new Date(first));
+  return new Date(corrected).toISOString();
+}
+
+/** The Cairo day a stored instant falls on, for the two date fields. */
+export function cairoDate(value: string): string {
+  const parts = Object.fromEntries(
+    partsFormat.formatToParts(new Date(value)).map((part) => [part.type, part.value]),
+  );
+  return `${parts['year']}-${parts['month']}-${parts['day']}`;
 }
