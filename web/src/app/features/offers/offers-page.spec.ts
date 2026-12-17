@@ -124,6 +124,70 @@ describe('OffersPage', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it('picks a picture for the offer and uploads it as multipart', async () => {
+    const page = fixture.componentInstance as unknown as {
+      pickBanner: (o: HomeOfferRow) => void;
+      uploadBanner: (e: Event) => void;
+    };
+    page.pickBanner(offer);
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'banner.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [file] });
+    page.uploadBanner({ target: input } as unknown as Event);
+    await tick();
+
+    const request = http.expectOne((r) => r.url.endsWith('/console/offers/offer-1/banner'));
+    expect(request.request.method).toBe('POST');
+    expect((request.request.body as FormData).get('file')).toBeInstanceOf(File);
+    request.flush({ offerId: 'offer-1', bannerUrl: 'https://api.test/uploads/offers/x.png' });
+    http
+      .expectOne((r) => r.url.includes('/console/offers') && r.method === 'GET')
+      .flush({
+        items: [{ ...offer, bannerUrl: 'https://api.test/uploads/offers/x.png' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 20,
+      });
+    await tick();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('img.offer-banner')).toBeTruthy();
+    expect(toast.success).toHaveBeenCalledWith('offers.bannerSaved');
+  });
+
+  it('refuses a picture over 2 MB before it leaves the browser', async () => {
+    const page = fixture.componentInstance as unknown as {
+      pickBanner: (o: HomeOfferRow) => void;
+      uploadBanner: (e: Event) => void;
+    };
+    page.pickBanner(offer);
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="file"]')!;
+    const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { value: [big] });
+    page.uploadBanner({ target: input } as unknown as Event);
+    await tick();
+
+    // No request goes out, so http.verify() stays clean.
+    expect(toast.error).toHaveBeenCalledWith('offers.bannerTooBig');
+  });
+
+  it('removing the picture clears it and says so', async () => {
+    const page = fixture.componentInstance as unknown as { removeBanner: (o: HomeOfferRow) => void };
+    page.removeBanner(offer);
+
+    http
+      .expectOne((r) => r.url.endsWith('/console/offers/offer-1/banner') && r.method === 'DELETE')
+      .flush({ offerId: 'offer-1', bannerUrl: null });
+    http
+      .expectOne((r) => r.url.includes('/console/offers') && r.method === 'GET')
+      .flush({ items: [offer], totalCount: 1, page: 1, pageSize: 20 });
+    await tick();
+
+    expect(toast.success).toHaveBeenCalledWith('offers.bannerRemoved');
+  });
+
   it('the state filter asks for one state only', async () => {
     const select = fixture.componentInstance as unknown as {
       stateChanged: (state: string) => void;

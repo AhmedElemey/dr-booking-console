@@ -446,6 +446,13 @@
     "hideReasonHint": "تقرأ العيادة هذا السطر في لوحة التحكم، فاذكر ما يمكنها تعديله.",
     "hideReasonRequired": "اكتب سطرًا للعيادة أولًا.",
     "hideReasonConfirm": "إخفاء العرض",
-    "decisionNote": "سبب الإخفاء: {{note}}"
+    "decisionNote": "سبب الإخفاء: {{note}}",
+    "bannerAdd": "إضافة صورة",
+    "bannerRemove": "إزالة الصورة",
+    "bannerSaved": "تم حفظ الصورة.",
+    "bannerRemoved": "أُزيلت الصورة.",
+    "bannerTooBig": "حجم الصورة يجب أن يكون ٢ ميجابايت أو أقل.",
+    "bannerNotImage": "الصور المقبولة هي jpeg وpng وwebp فقط.",
+    "bannerAlt": "صورة العرض"
   }
 }

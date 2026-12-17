@@ -232,6 +232,12 @@ export interface ClinicFilters {
 export type HomeOfferState = 'Pending' | 'Approved' | 'Hidden';
 
 /** One clinic offer's place on the home screen, as `GET /console/offers` lists it. */
+/** The offer's banner as the console holds it; null when the card draws without one. */
+export interface OfferBanner {
+  offerId: string;
+  bannerUrl: string | null;
+}
+
 export interface HomeOfferRow {
   id: string;
   couponId: string;
