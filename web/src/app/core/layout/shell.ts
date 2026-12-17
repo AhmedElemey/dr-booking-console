@@ -44,6 +44,10 @@ import { LanguageService } from '../i18n/language.service';
           <mat-icon>receipt_long</mat-icon>
           <span class="shell-nav-label">{{ 'shell.settlement' | translate }}</span>
         </a>
+        <a routerLink="/platform-coupons" routerLinkActive="active">
+          <mat-icon>sell</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.platformCoupons' | translate }}</span>
+        </a>
         <a routerLink="/admins" routerLinkActive="active">
           <mat-icon>admin_panel_settings</mat-icon>
           <span class="shell-nav-label">{{ 'shell.admins' | translate }}</span>

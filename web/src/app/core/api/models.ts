@@ -259,6 +259,57 @@ export interface PlatformSettlement {
   discountEgp: number;
 }
 
+/** A clinic a platform coupon is limited to, as the console reads it. */
+export interface PlatformCouponClinic {
+  clinicId: string;
+  nameAr: string | null;
+  nameEn: string | null;
+}
+
+/** One of the platform's own coupons: a code the platform runs across clinics. */
+export interface PlatformCoupon {
+  id: string;
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  discountType: 'Percent' | 'Fixed';
+  value: number;
+  maxDiscountEgp: number | null;
+  validFrom: string;
+  validTo: string;
+  maxRedemptions: number | null;
+  perPatientLimit: number;
+  isActive: boolean;
+  appliesToAllClinics: boolean;
+  /** Who carries the discount: the clinic by default, or the platform. */
+  funding: 'Clinic' | 'Platform';
+  clinics: PlatformCouponClinic[];
+  redemptionsCount: number;
+  createdAt: string;
+}
+
+/** What the console sends to create or replace a platform coupon. */
+export interface PlatformCouponInput {
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  discountType: 'Percent' | 'Fixed';
+  value: number;
+  maxDiscountEgp: number | null;
+  validFrom: string;
+  validTo: string;
+  maxRedemptions: number | null;
+  perPatientLimit: number;
+  isActive: boolean;
+  appliesToAllClinics: boolean;
+  clinicIds: string[];
+  funding: 'Clinic' | 'Platform';
+}
+
 export interface HomeOfferRow {
   id: string;
   couponId: string;

@@ -7,9 +7,9 @@ import { SKIP_ERROR_TOAST } from '../http/http-context';
 import {
   AuditEntry,
   Clinic,
-  ClinicFilters,
   ClinicDraft,
   ClinicFeatures,
+  ClinicFilters,
   ClinicMember,
   ClinicReference,
   ConsoleChallenge,
@@ -21,12 +21,14 @@ import {
   HomeOfferState,
   OfferBanner,
   Page,
-  PlatformSettlement,
   PasswordChange,
   Platform,
   PlatformAdmin,
   PlatformAdminDraft,
   PlatformAdmins,
+  PlatformCoupon,
+  PlatformCouponInput,
+  PlatformSettlement,
   RecoveryCodes,
   SecretRequest,
   Specialty,
@@ -221,6 +223,21 @@ export class ConsoleApi {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     if (state) params = params.set('state', state);
     return this.http.get<Page<HomeOfferRow>>(apiUrl('/console/offers'), { params, context: QUIET });
+  }
+
+  /** The platform's own coupons, newest first: the codes it runs across clinics. */
+  platformCoupons(search: string | null, page = 1, pageSize = 20): Observable<Page<PlatformCoupon>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('q', search);
+    return this.http.get<Page<PlatformCoupon>>(apiUrl('/console/platform-coupons'), { params, context: QUIET });
+  }
+
+  createPlatformCoupon(input: PlatformCouponInput): Observable<PlatformCoupon> {
+    return this.http.post<PlatformCoupon>(apiUrl('/console/platform-coupons'), input);
+  }
+
+  updatePlatformCoupon(id: string, input: PlatformCouponInput): Observable<PlatformCoupon> {
+    return this.http.put<PlatformCoupon>(apiUrl(`/console/platform-coupons/${id}`), input);
   }
 
   /** The platform's own bill: platform-funded redemptions only, by coupon and clinic, over clinic-local days. */
