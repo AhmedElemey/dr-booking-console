@@ -256,4 +256,6 @@ export interface HomeOfferRow {
   createdAt: string;
   decidedBy: string | null;
   decidedAt: string | null;
+  /** The console's short reason when it hid the offer; the clinic reads it in its dashboard. */
+  decisionNote: string | null;
 }

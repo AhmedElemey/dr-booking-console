@@ -225,8 +225,9 @@ export class ConsoleApi {
     return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/approve`), {});
   }
 
-  hideOffer(id: string): Observable<HomeOfferRow> {
-    return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/hide`), {});
+  /** Hiding needs a reason: the clinic made the offer, and it reads this line in its dashboard. */
+  hideOffer(id: string, note: string): Observable<HomeOfferRow> {
+    return this.http.post<HomeOfferRow>(apiUrl(`/console/offers/${id}/hide`), { note });
   }
 
   /** A new position in the console's order. Null puts the offer at the end. */
