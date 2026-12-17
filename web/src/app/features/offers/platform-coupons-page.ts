@@ -331,7 +331,7 @@ export class PlatformCouponsPage {
     this.loading.set(true);
     try {
       const page = await this.first(this.api.platformCoupons(this.search() || null, 1, 100));
-      this.rows.set(page);
+      this.rows.set(page.items);
     } catch {
       this.toast.error('platformCoupons.loadFailed');
     } finally {
@@ -457,7 +457,7 @@ export class PlatformCouponsPage {
   private async loadClinics(): Promise<void> {
     try {
       const page = await this.first(this.api.clinics(1, 100));
-      this.clinics.set(page);
+      this.clinics.set(page.items);
     } catch {
       // The picker stays empty; the coupon can still be for every clinic.
     }
