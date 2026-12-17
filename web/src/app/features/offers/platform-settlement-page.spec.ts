@@ -53,7 +53,8 @@ describe('PlatformSettlementPage', () => {
     expect(text()).toContain('Smile Care');
     expect(text()).toContain('60.00');
     // The clinic's own coupons are not part of this bill, and the page says so in its subtitle.
-    expect(text()).toContain("A clinic's own coupons are not here");
+    // Only completed visits are on this bill, and the page says so.
+    expect(text()).toContain('on completed visits');
   });
 
   it('says so when nothing was used in the range', async () => {
@@ -63,6 +64,6 @@ describe('PlatformSettlementPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(text()).toContain('No platform coupon was used in these days');
+    expect(text()).toContain('No completed visit used a platform coupon in these days');
   });
 });

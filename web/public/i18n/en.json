@@ -459,7 +459,7 @@
   },
   "settlement": {
     "title": "Platform settlement",
-    "subtitle": "What the platform's own coupons cost it, by coupon and clinic, over the days you pick. A clinic's own coupons are not here: that discount is the clinic's.",
+    "subtitle": "What the platform's own coupons cost it on completed visits, by coupon and clinic, over the days you pick. A clinic's own coupons are not here: that discount is the clinic's.",
     "from": "From",
     "to": "To",
     "show": "Show",
@@ -468,7 +468,7 @@
     "redemptions": "Uses",
     "discount": "Discount",
     "total": "Total",
-    "empty": "No platform coupon was used in these days.",
+    "empty": "No completed visit used a platform coupon in these days.",
     "failed": "The settlement could not be read.",
     "egp": "EGP"
   }
