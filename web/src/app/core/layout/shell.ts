@@ -76,14 +76,28 @@ import { LanguageService } from '../i18n/language.service';
     // QA C-04: at 390px the bar was wider than the screen, so the brand broke in two, the navigation was cut at the
     // edge and Security sat off screen entirely. Under 760px the bar keeps one line: the brand drops its second line,
     // the navigation keeps its icons and scrolls on its own, and the labels stay in the DOM for screen readers.
+    //
+    // A later check found the line was still too short for both: the brand was allowed to shrink below the lockup, so
+    // the image spilled out of its link and the scrolling navigation drew over it, cutting the wordmark ("Dr bookin",
+    // "د.دكتور بوكي"). Under 760px the bar now takes two rows instead: the lockup keeps its own width on the first
+    // row beside the language switch and sign-out, and the icons take the row under it.
     @media (max-width: 760px) {
       .shell-bar {
+        flex-wrap: wrap;
         gap: 4px;
         padding-inline: 12px;
+        padding-block: 8px;
+        block-size: auto;
       }
 
       .shell-brand {
-        min-inline-size: 0;
+        flex: 0 0 auto;
+        min-inline-size: auto;
+      }
+
+      .shell-nav {
+        order: 2;
+        flex: 1 0 100%;
       }
 
       .shell-brand-text small {
