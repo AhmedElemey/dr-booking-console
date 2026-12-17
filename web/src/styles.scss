@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use './styles/brand-palette' as brand;
 
 @import '@fontsource/roboto/latin-400.css';
 @import '@fontsource/roboto/latin-500.css';
@@ -13,8 +14,9 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$violet-palette,
-        tertiary: mat.$cyan-palette,
+        primary: brand.$primary-palette,
+        // The accent is the primary too: one teal on the console, as on the site and the app.
+        tertiary: brand.$accent-palette,
       ),
       typography: Roboto,
       density: -1,
@@ -27,7 +29,7 @@ html {
   --c-card: #ffffff;
   --c-bg: #f5f6fa;
   --c-muted: #5d6475;
-  --c-brand: #3f3ccf;
+  --c-brand: #0f766e;
   --c-ok: #15803d;
   --c-ok-bg: #dcf5e4;
   --c-warn: #a15c00;
@@ -169,7 +171,7 @@ code {
       block-size: 18px;
     }
     &.active {
-      background: #ecebff;
+      background: #e4f1ef;
       color: var(--c-brand);
     }
   }
@@ -227,7 +229,7 @@ code {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #eceaff 0%, #f5f6fa 55%, #e4f6f5 100%);
+  background: linear-gradient(160deg, #e6f2f0 0%, #f5f6fa 55%, #e4f6f5 100%);
   position: relative;
 }
 .login-lang {
@@ -716,7 +718,7 @@ code {
   color: var(--c-grey);
 }
 .badge-repo {
-  background: #ecebff;
+  background: #e4f1ef;
   color: var(--c-brand);
   mat-icon {
     font-size: 14px;
@@ -778,7 +780,7 @@ code {
 
 // ---- clinic page ----
 .clinic-header {
-  --brand: #3f3ccf;
+  --brand: #0f766e;
   --brand-accent: #0e9f9a;
   --on-brand: #fff;
   position: relative;
