@@ -97,7 +97,17 @@ interface PeriodDraft {
           }
 
           <p class="offer-meta">
-            <span>{{ clinicName(offer) }}</span>
+            @if (offer.platformOffer) {
+              <span>
+                {{ 'offers.platformOffer' | translate }} ·
+                {{
+                  (offer.appliesToAllClinics ? 'offers.allClinics' : 'offers.selectedClinics')
+                    | translate: { count: offer.clinicCount ?? 0 }
+                }}
+              </span>
+            } @else {
+              <span>{{ clinicName(offer) }}</span>
+            }
             <span>{{ 'offers.couponDates' | translate: { from: offer.validFrom, to: offer.validTo } }}</span>
             <span>{{ 'offers.position' | translate: { order: offer.sortOrder } }}</span>
           </p>

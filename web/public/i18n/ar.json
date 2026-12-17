@@ -448,6 +448,8 @@
     "hideReasonRequired": "اكتب سطرًا للعيادة أولًا.",
     "hideReasonConfirm": "إخفاء العرض",
     "decisionNote": "سبب الإخفاء: {{note}}",
+    "allClinics": "كل العيادات",
+    "selectedClinics": "عيادات مختارة: {{count}}",
     "bannerAdd": "إضافة صورة",
     "bannerRemove": "إزالة الصورة",
     "bannerSaved": "تم حفظ الصورة.",
@@ -455,7 +457,8 @@
     "bannerTooBig": "حجم الصورة يجب أن يكون ٢ ميجابايت أو أقل.",
     "bannerNotImage": "الصور المقبولة هي jpeg وpng وwebp فقط.",
     "bannerAlt": "صورة العرض",
-    "bannerHint": "يُفضَّل أن تكون الصورة بنسبة 16:9، بحد أقصى ٢ ميجابايت."
+    "bannerHint": "يُفضَّل أن تكون الصورة بنسبة 16:9، بحد أقصى ٢ ميجابايت.",
+    "platformOffer": "عرض المنصة"
   },
   "settlement": {
     "title": "تسوية المنصة",
