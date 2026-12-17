@@ -448,6 +448,8 @@
     "hideReasonRequired": "اكتب سطرًا للعيادة أولًا.",
     "hideReasonConfirm": "إخفاء العرض",
     "decisionNote": "سبب الإخفاء: {{note}}",
+    "allClinics": "كل العيادات",
+    "selectedClinics": "{{count}} عيادات مختارة",
     "bannerAdd": "إضافة صورة",
     "bannerRemove": "إزالة الصورة",
     "bannerSaved": "تم حفظ الصورة.",

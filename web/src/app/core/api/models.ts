@@ -285,4 +285,8 @@ export interface HomeOfferRow {
   decidedAt: string | null;
   /** The console's short reason when it hid the offer; the clinic reads it in its dashboard. */
   decisionNote: string | null;
+  /** The platform's own campaign: no clinic, and the card names the clinics it reaches instead. */
+  platformOffer?: boolean;
+  appliesToAllClinics?: boolean;
+  clinicCount?: number;
 }

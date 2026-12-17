@@ -448,6 +448,8 @@
     "hideReasonRequired": "Write a line for the clinic first.",
     "hideReasonConfirm": "Hide the offer",
     "decisionNote": "Why it was hidden: {{note}}",
+    "allClinics": "All clinics",
+    "selectedClinics": "{{count}} selected clinics",
     "bannerAdd": "Add a picture",
     "bannerRemove": "Remove the picture",
     "bannerSaved": "The picture is saved.",
