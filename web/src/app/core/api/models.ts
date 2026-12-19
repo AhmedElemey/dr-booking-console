@@ -54,6 +54,9 @@ export interface ClinicDraft {
   timezone: string;
   slug: string | null;
   region: string | null;
+  /** The platform's place list: the governorate and city rows the clinic points at. */
+  governorateId: string | null;
+  cityId: string | null;
   latitude: number | null;
   longitude: number | null;
 }
@@ -220,6 +223,50 @@ export interface CityReference {
 export interface ClinicReference {
   cities: CityReference[];
   regions: string[];
+}
+
+/** One city or markaz of the platform's place list, from `GET /console/places`. */
+export interface PlaceCity {
+  id: string;
+  governorateId: string;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/** One governorate of the platform's place list with the cities inside it. */
+export interface PlaceGovernorate {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+  isActive: boolean;
+  cities: PlaceCity[];
+}
+
+/** The whole place list, governorate by governorate. */
+export interface Places {
+  governorates: PlaceGovernorate[];
+}
+
+/** Adding a governorate, or correcting one: a code left out keeps the one it already has. */
+export interface GovernorateDraft {
+  code: string | null;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number | null;
+  isActive: boolean | null;
+}
+
+/** Adding a city, or correcting one. */
+export interface CityDraft {
+  governorateId: string;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number | null;
+  isActive: boolean | null;
 }
 
 /** How the clinic list is narrowed: a term matched against name, slug and city, and a state. */
