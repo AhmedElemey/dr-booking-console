@@ -43,13 +43,32 @@ describe('ClinicCreateDialog', () => {
     fixture.detectChanges();
     // The form asks the API which cities it may offer before it can be filled in.
     TestBed.inject(HttpTestingController)
-      .expectOne((request) => request.url.includes('/console/clinics/reference'))
+      .expectOne((request) => request.url.includes('/console/places'))
       .flush({
-        cities: [
-          { name: 'Cairo', region: 'Cairo' },
-          { name: 'Mansoura', region: 'Dakahlia' },
+        governorates: [
+          {
+            id: 'g1',
+            code: 'cairo',
+            nameAr: 'القاهرة',
+            nameEn: 'Cairo',
+            sortOrder: 1,
+            isActive: true,
+            cities: [
+              { id: 'c1', governorateId: 'g1', nameAr: 'القاهرة', nameEn: 'Cairo', sortOrder: 1, isActive: true },
+            ],
+          },
+          {
+            id: 'g2',
+            code: 'dakahlia',
+            nameAr: 'الدقهلية',
+            nameEn: 'Dakahlia',
+            sortOrder: 2,
+            isActive: true,
+            cities: [
+              { id: 'c2', governorateId: 'g2', nameAr: 'المنصورة', nameEn: 'Mansoura', sortOrder: 1, isActive: true },
+            ],
+          },
         ],
-        regions: ['Cairo', 'Dakahlia'],
       });
     await fixture.whenStable();
     return fixture;
@@ -67,7 +86,7 @@ describe('ClinicCreateDialog', () => {
     const fixture = await open();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).not.toMatch(/repositor|provision/i);
-    // Six typed fields plus the city and governorate lists, which come from the API (QA C-02).
+    // Six typed fields plus the governorate and city lists, which come from the platform's place list (item 13).
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('input').length).toBe(6);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('mat-select').length).toBe(2);
   });
@@ -88,23 +107,49 @@ describe('ClinicCreateDialog', () => {
     expect(hinted.length).toBe(3);
   });
 
-  // QA C-02: the form promised "one of the platform's cities" and offered a free text field, so a city was only
-  // refused after submit and a town typed two ways split what patients search.
-  it("offers the platform's cities as a list, and a city brings its governorate", async () => {
+  // QA C-02 and item 13: the form promised "one of the platform's cities" and offered a free text field, so a city was
+  // only refused after submit and a town typed two ways split what patients search. The place now comes from the
+  // platform's own list, governorate first and then its cities, and both are required.
+  it("offers the platform's governorates and their cities, and needs both", async () => {
     const fixture = await open();
     const el = fixture.nativeElement as HTMLElement;
 
-    // Two lists (city and governorate) and no free-text city field.
+    // Two lists (governorate and city) and no free-text city field.
     expect(el.querySelectorAll('mat-select').length).toBe(2);
     expect(el.querySelectorAll('input[name="city"]').length).toBe(0);
 
     const dialog = fixture.componentInstance as unknown as {
-      draft: { city: string; region: string };
-      cityChanged(city: string): void;
+      draft: {
+        nameAr: string;
+        nameEn: string;
+        addressAr: string;
+        addressEn: string;
+        phone: string;
+        governorateId: string;
+        cityId: string;
+      };
+      cities(): { id: string }[];
+      governorateChanged(): void;
+      complete(): boolean;
     };
-    dialog.draft.city = 'Mansoura';
-    dialog.cityChanged('Mansoura');
-    expect(dialog.draft.region).toBe('Dakahlia');
+    // Everything typed but the place: Save stays off until both lists have a value.
+    Object.assign(dialog.draft, {
+      nameAr: 'عيادة',
+      nameEn: 'Clinic',
+      addressAr: 'شارع',
+      addressEn: 'Street',
+      phone: '0221234567',
+    });
+    expect(dialog.complete()).toBe(false);
+
+    // A governorate offers its own cities, and picking another one drops a city that does not belong to it.
+    dialog.draft.governorateId = 'g2';
+    expect(dialog.cities().map((city) => city.id)).toEqual(['c2']);
+    dialog.draft.cityId = 'c2';
+    expect(dialog.complete()).toBe(true);
+    dialog.draft.governorateId = 'g1';
+    dialog.governorateChanged();
+    expect(dialog.draft.cityId).toBe('');
   });
 
   it('is sized by the viewport, so it cannot scroll sideways at 1280px', () => {
@@ -165,8 +210,33 @@ describe('the dialog title', () => {
     const fixture = TestBed.createComponent(ClinicCreateDialog);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController)
-      .expectOne((request) => request.url.includes('/console/clinics/reference'))
-      .flush({ cities: [{ name: 'Cairo', region: 'Cairo' }], regions: ['Cairo'] });
+      .expectOne((request) => request.url.includes('/console/places'))
+      .flush({
+        governorates: [
+          {
+            id: 'g1',
+            code: 'cairo',
+            nameAr: 'القاهرة',
+            nameEn: 'Cairo',
+            sortOrder: 1,
+            isActive: true,
+            cities: [
+              { id: 'c1', governorateId: 'g1', nameAr: 'القاهرة', nameEn: 'Cairo', sortOrder: 1, isActive: true },
+            ],
+          },
+          {
+            id: 'g2',
+            code: 'dakahlia',
+            nameAr: 'الدقهلية',
+            nameEn: 'Dakahlia',
+            sortOrder: 2,
+            isActive: true,
+            cities: [
+              { id: 'c2', governorateId: 'g2', nameAr: 'المنصورة', nameEn: 'Mansoura', sortOrder: 1, isActive: true },
+            ],
+          },
+        ],
+      });
     await fixture.whenStable();
 
     const heading = (fixture.nativeElement as HTMLElement).querySelector('h2[mat-dialog-title]')!;

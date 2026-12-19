@@ -29,6 +29,11 @@ import {
   PlatformCoupon,
   PlatformCouponInput,
   PlatformSettlement,
+  Places,
+  PlaceCity,
+  PlaceGovernorate,
+  GovernorateDraft,
+  CityDraft,
   RecoveryCodes,
   SecretRequest,
   Specialty,
@@ -158,6 +163,30 @@ export class ConsoleApi {
    */
   clinicReference(): Observable<ClinicReference> {
     return this.http.get<ClinicReference>(apiUrl('/console/clinics/reference'));
+  }
+
+  /**
+   * The platform's place list: every governorate with the cities and markaz inside it (item 13). The clinic form and the
+   * place screen both read it, so a city added here is offered there at once.
+   */
+  places(): Observable<Places> {
+    return this.http.get<Places>(apiUrl('/console/places'));
+  }
+
+  createGovernorate(draft: GovernorateDraft): Observable<PlaceGovernorate> {
+    return this.http.post<PlaceGovernorate>(apiUrl('/console/places/governorates'), draft);
+  }
+
+  updateGovernorate(id: string, draft: GovernorateDraft): Observable<PlaceGovernorate> {
+    return this.http.put<PlaceGovernorate>(apiUrl(`/console/places/governorates/${id}`), draft);
+  }
+
+  createCity(draft: CityDraft): Observable<PlaceCity> {
+    return this.http.post<PlaceCity>(apiUrl('/console/places/cities'), draft);
+  }
+
+  updateCity(id: string, draft: CityDraft): Observable<PlaceCity> {
+    return this.http.put<PlaceCity>(apiUrl(`/console/places/cities/${id}`), draft);
   }
 
   /** Corrects a clinic's own row; the slug keeps its short link when it is left empty (QA C-19). */

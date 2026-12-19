@@ -9,7 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { Clinic, ClinicDraft, ClinicReference } from '../../core/api/models';
+import { Clinic, ClinicDraft, PlaceCity, Places } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 
 /**
@@ -56,25 +56,32 @@ import { ToastService } from '../../core/http/toast.service';
           <mat-label>{{ 'clinics.addressEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.addressEn" name="addressEn" />
         </mat-form-field>
-        <!-- The API only accepts a city on its own list, so the form offers that list instead of asking for a guess
-             (QA C-02). The governorate follows the city and can still be changed. -->
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ 'clinics.city' | translate }}</mat-label>
-          <mat-select [(ngModel)]="draft.city" name="city" (ngModelChange)="cityChanged($event)">
-            @for (city of cities(); track city.name) {
-              <mat-option [value]="city.name">{{ city.name }}</mat-option>
-            }
-          </mat-select>
-          <mat-hint>{{ 'clinics.cityHint' | translate }}</mat-hint>
-        </mat-form-field>
+        <!-- The place comes from the platform's own list, governorate then city, and both are required (item 13): the
+             form can no longer save a clinic in a town the platform does not have, and a city the console added shows
+             up here at once. -->
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.region' | translate }}</mat-label>
-          <mat-select [(ngModel)]="draft.region" name="region">
-            @for (region of regions(); track region) {
-              <mat-option [value]="region">{{ region }}</mat-option>
+          <mat-select
+            [(ngModel)]="draft.governorateId"
+            name="governorateId"
+            (ngModelChange)="governorateChanged()"
+          >
+            @for (governorate of governorates(); track governorate.id) {
+              <mat-option [value]="governorate.id">
+                {{ governorate.nameEn }} · {{ governorate.nameAr }}
+              </mat-option>
             }
           </mat-select>
           <mat-hint>{{ 'clinics.regionHint' | translate }}</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'clinics.city' | translate }}</mat-label>
+          <mat-select [(ngModel)]="draft.cityId" name="cityId" [disabled]="!draft.governorateId">
+            @for (city of cities(); track city.id) {
+              <mat-option [value]="city.id">{{ city.nameEn }} · {{ city.nameAr }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ 'clinics.cityHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.phone' | translate }}</mat-label>
@@ -141,37 +148,54 @@ export class ClinicCreateDialog {
     nameEn: this.clinic?.nameEn ?? '',
     addressAr: this.clinic?.addressAr ?? '',
     addressEn: this.clinic?.addressEn ?? '',
-    city: this.clinic?.city ?? '',
-    region: this.clinic?.region ?? '',
+    governorateId: '',
+    cityId: '',
     phone: this.clinic?.phone ?? '',
     slug: this.clinic?.slug ?? '',
   };
   protected busy = false;
-  private readonly reference = signal<ClinicReference>({ cities: [], regions: [] });
+  private readonly placeList = signal<Places>({ governorates: [] });
   protected readonly referenceFailed = signal(false);
-  protected readonly cities = computed(() => this.reference().cities);
-  protected readonly regions = computed(() => this.reference().regions);
+  protected readonly governorates = computed(() => this.placeList().governorates);
 
   constructor() {
     // The list is what the API accepts; without it the selects are empty and Save stays disabled.
-    this.api.clinicReference().subscribe({
-      next: (reference) => this.reference.set(reference),
+    this.api.places().subscribe({
+      next: (places) => {
+        this.placeList.set(places);
+        this.preselect();
+      },
       // Without the list there is nothing to choose, and Save stays disabled: say so instead of an empty select.
       error: () => this.referenceFailed.set(true),
     });
   }
 
-  /** A city decides its governorate unless the supervisor picks another one. */
-  protected cityChanged(city: string): void {
-    const match = this.cities().find((c) => c.name === city);
-    if (match) this.draft.region = match.region;
+  /** The cities of the governorate the supervisor picked; the city select is empty until they pick one. */
+  protected cities(): PlaceCity[] {
+    return this.governorates().find((governorate) => governorate.id === this.draft.governorateId)?.cities ?? [];
+  }
+
+  /** A different governorate drops a city that does not belong to it. */
+  protected governorateChanged(): void {
+    if (!this.cities().some((city) => city.id === this.draft.cityId)) this.draft.cityId = '';
+  }
+
+  /** An edit opens on the place the clinic already sits in, matched by name for a clinic placed before the list existed. */
+  private preselect(): void {
+    if (this.draft.governorateId && this.draft.cityId) return;
+    const governorate = this.governorates().find((one) => one.nameEn === this.clinic?.region);
+    const city = governorate?.cities.find((one) => one.nameEn === this.clinic?.city);
+    this.draft.governorateId = governorate?.id ?? '';
+    this.draft.cityId = city?.id ?? '';
   }
 
   /** The fields the API refuses to do without; the slug is optional and the server derives one from the name. */
   protected complete(): boolean {
     const d = this.draft;
-    return [d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.city, d.phone].every(
-      (value) => value.trim().length > 0,
+    return (
+      [d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.phone].every((value) => value.trim().length > 0) &&
+      Boolean(d.governorateId) &&
+      Boolean(d.cityId)
     );
   }
 
@@ -198,13 +222,19 @@ export class ClinicCreateDialog {
 
   private payload(): ClinicDraft {
     const d = this.draft;
+    const governorate = this.governorates().find((one) => one.id === d.governorateId);
+    const city = governorate?.cities.find((one) => one.id === d.cityId);
     return {
       nameAr: d.nameAr.trim(),
       nameEn: d.nameEn.trim(),
       addressAr: d.addressAr.trim(),
       addressEn: d.addressEn.trim(),
-      city: d.city.trim(),
-      region: d.region.trim() || null,
+      // The ids are what the server stores; the two names travel with them so the clinic's own display copy stays in
+      // step for anything that still reads the text columns.
+      governorateId: d.governorateId || null,
+      cityId: d.cityId || null,
+      city: city?.nameEn ?? '',
+      region: governorate?.nameEn ?? null,
       phone: d.phone.trim(),
       // An edit carries the clinic's own zone and place: sending the platform default and two nulls here used to
       // move a clinic out of its own zone and take it off the map, because the form only edits the words.
