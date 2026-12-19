@@ -27,6 +27,22 @@ const clinic = {
   coverImageUrl: null,
 };
 
+const places = {
+  governorates: [
+    {
+      id: 'g1',
+      code: 'cairo',
+      nameAr: 'القاهرة',
+      nameEn: 'Cairo',
+      sortOrder: 1,
+      isActive: true,
+      cities: [
+        { id: 'c1', governorateId: 'g1', nameAr: 'القاهرة', nameEn: 'Cairo', sortOrder: 1, isActive: true },
+      ],
+    },
+  ],
+};
+
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('ClinicCreateDialog in edit mode', () => {
@@ -58,6 +74,10 @@ describe('ClinicCreateDialog in edit mode', () => {
     expect(el.querySelector<HTMLInputElement>('input[name="phone"]')?.value).toBe('0221234567');
     expect(el.querySelector<HTMLInputElement>('input[name="nameEn"]')?.value).toBe('Smile Care');
 
+    // The dialog opens on the clinic's own place, matched from the platform's list by name (item 13).
+    http.expectOne((r) => r.url.includes('/console/places')).flush(places);
+    await tick();
+
     const dialog = fixture.componentInstance as unknown as {
       draft: { phone: string };
       save(): Promise<void>;
@@ -73,6 +93,9 @@ describe('ClinicCreateDialog in edit mode', () => {
     expect(put.request.body.latitude).toBe(30.0444);
     expect(put.request.body.longitude).toBe(31.2357);
     expect(put.request.body.timezone).toBe('Africa/Tripoli');
+    // The place travels as the ids of the list, with the display copy beside them.
+    expect(put.request.body.governorateId).toBe('g1');
+    expect(put.request.body.cityId).toBe('c1');
     put.flush({ ...clinic, phone: '0501234567' });
     await saving;
 
