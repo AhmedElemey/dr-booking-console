@@ -19,7 +19,8 @@
     "security": "Security",
     "offers": "Home offers",
     "settlement": "Platform settlement",
-    "platformCoupons": "Platform coupons"
+    "platformCoupons": "Platform coupons",
+    "places": "Places"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -527,5 +528,23 @@
     "saveFailed": "The coupon was not saved.",
     "saved": "The coupon is saved.",
     "created": "The coupon is created and waits for approval to show on the home screen (the Offers page)."
+  },
+  "places": {
+    "title": "Governorates and cities",
+    "subtitle": "The platform's place list: every governorate with the cities and markaz inside it. A clinic is created in a city from this list and a patient picks their own from it, so the same town cannot be typed two ways.",
+    "addGovernorate": "Add governorate",
+    "editGovernorate": "Edit governorate",
+    "addCity": "Add city",
+    "editCity": "Edit city",
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "code": "Code",
+    "codeHint": "A short key such as dakahlia. Left empty, it comes from the English name.",
+    "order": "Order",
+    "active": "Offered in the forms",
+    "inactive": "switched off",
+    "citiesCount": "cities",
+    "unavailable": "The place list could not be loaded. Try again in a moment.",
+    "savedToast": "Saved"
   }
 }
