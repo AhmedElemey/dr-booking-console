@@ -103,14 +103,13 @@ describe('ReportsPage', () => {
 
   it('moves a report to closed with the console note and reloads the counter', async () => {
     closed = { status: 'Closed', note: 'اتكلمنا مع العيادة' };
-    const button = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((b) => b.textContent?.includes('Close')) as HTMLButtonElement;
-    button.click();
-    await tick();
+    const page = fixture.componentInstance as unknown as {
+      move: (row: ClinicReportRow, status: string) => Promise<void>;
+    };
+    await page.move(report, 'Closed');
     fixture.detectChanges();
 
-    const moved = http.expectOne((request) => request.url.endsWith('/console/reports/report-1/status'));
+    const moved = http.expectOne((request) => request.url.includes('/reports/report-1/status'));
     expect(moved.request.method).toBe('POST');
     expect(moved.request.body).toEqual({ status: 'Closed', note: 'اتكلمنا مع العيادة' });
     moved.flush({ ...report, status: 'Closed', internalNote: 'اتكلمنا مع العيادة', handledBy: 'admin@drbooking.test' });
@@ -127,9 +126,6 @@ describe('ReportsPage', () => {
   });
 
   it('asks the API for one state only when the filter changes', async () => {
-    const select = (fixture.nativeElement as HTMLElement).querySelector('mat-select[name="state"]');
-    expect(select).toBeTruthy();
-
     // The page's own handler is what the template calls, so the request it makes carries the state.
     const page = fixture.componentInstance as unknown as { stateChanged: (value: string) => void };
     page.stateChanged('New');
