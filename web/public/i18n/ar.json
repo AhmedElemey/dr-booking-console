@@ -20,7 +20,8 @@
     "offers": "عروض الصفحة الرئيسية",
     "settlement": "تسوية المنصة",
     "platformCoupons": "كوبونات المنصة",
-    "places": "الأماكن"
+    "places": "الأماكن",
+    "reports": "بلاغات المرضى"
   },
   "login": {
     "subtitleBefore": "سجّل الدخول إلى لوحة المشرف العام لـ ",
@@ -546,5 +547,48 @@
     "citiesCount": "مدينة",
     "unavailable": "مش قادر أحمّل قائمة الأماكن. جرّب تاني بعد شوية.",
     "savedToast": "اتحفظ"
+  },
+  "reports": {
+    "title": "بلاغات المرضى",
+    "subtitle": "اللي المرضى قالوه عن العيادات. البلاغ بيوصل للكونسول بس: العيادة ما بتعرفش مين بلّغ ولا إن فيه بلاغ.",
+    "newLabel": "بلاغات جديدة",
+    "newCount": "{{count}} جديد",
+    "state": "الحالة",
+    "anyState": "كل الحالات",
+    "states": {
+      "New": "جديد",
+      "Reviewed": "اتُراجع",
+      "Closed": "اتقفل"
+    },
+    "clinic": "العيادة",
+    "anyClinic": "كل العيادات",
+    "from": "من",
+    "to": "إلى",
+    "empty": "مفيش بلاغات مطابقة للفلاتر دي.",
+    "patient": "بلّغ: {{name}}",
+    "week": "أسبوع {{week}}",
+    "handled": "اتناولها {{who}}",
+    "noteLine": "ملاحظة داخلية: {{note}}",
+    "internalNote": "ملاحظة داخلية",
+    "internalNoteHint": "للكونسول بس، والعيادة ما بتقراهاش.",
+    "saveStatus": "حفظ",
+    "reviewTitle": "تعليم البلاغ كـ«اتُراجع»",
+    "closeTitle": "قفل البلاغ",
+    "reopenTitle": "إرجاع البلاغ لـ«جديد»",
+    "markReviewed": "اتُراجع",
+    "markClosed": "قفل",
+    "markNew": "إرجاع",
+    "openClinic": "افتح العيادة",
+    "statusSaved": "اتحدّث البلاغ",
+    "reasons": {
+      "WrongClinicDetails": "بيانات غلط في صفحة العيادة",
+      "ClinicClosedWhenOpen": "العيادة مقفولة في ميعاد المفروض تكون فيه شغالة",
+      "StaffTreatment": "معاملة سيئة من الاستقبال أو الطاقم",
+      "LongWait": "تأخير طويل أو زحمة فوق الميعاد",
+      "PriceDifferent": "السعر مختلف عن المعلن",
+      "CleanlinessOrSafety": "النظافة أو السلامة",
+      "ConfirmedBookingCancelled": "حجز مؤكد اتلغى من غير إشعار",
+      "Other": "حاجة تانية"
+    }
   }
 }

@@ -10,6 +10,10 @@ import {
   ClinicDraft,
   ClinicFeatures,
   ClinicFilters,
+  ClinicReportCounts,
+  ClinicReportFilters,
+  ClinicReportRow,
+  ClinicReportState,
   ClinicMember,
   ClinicReference,
   ConsoleChallenge,
@@ -303,6 +307,33 @@ export class ConsoleApi {
   /** The display window only: the coupon keeps its own dates, so this never changes what the code is worth. */
   setOfferPeriod(id: string, startsAt: string | null, endsAt: string | null): Observable<HomeOfferRow> {
     return this.http.put<HomeOfferRow>(apiUrl(`/console/offers/${id}/period`), { startsAt, endsAt });
+  }
+
+  /**
+   * What patients said about the clinics, newest first. This is the only place a report is readable: the clinic it is
+   * about has no route, screen or export that reaches it.
+   */
+  reports(filters: ClinicReportFilters = {}, page = 1, pageSize = 20): Observable<Page<ClinicReportRow>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.clinicId) params = params.set('clinicId', filters.clinicId);
+    if (filters.from) params = params.set('from', filters.from);
+    if (filters.to) params = params.set('to', filters.to);
+    return this.http.get<Page<ClinicReportRow>>(apiUrl('/console/reports'), { params, context: QUIET });
+  }
+
+  /** The counts behind the page's "new" counter. */
+  reportCounts(): Observable<ClinicReportCounts> {
+    return this.http.get<ClinicReportCounts>(apiUrl('/console/reports/counts'), { context: QUIET });
+  }
+
+  report(id: string): Observable<ClinicReportRow> {
+    return this.http.get<ClinicReportRow>(apiUrl(`/console/reports/${id}`), { context: QUIET });
+  }
+
+  /** New, reviewed or closed, with the console's own note: it stays on the report and never travels to the clinic. */
+  setReportStatus(id: string, status: ClinicReportState, note: string | null): Observable<ClinicReportRow> {
+    return this.http.post<ClinicReportRow>(apiUrl(`/console/reports/${id}/status`), { status, note });
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {
