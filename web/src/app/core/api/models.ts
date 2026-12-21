@@ -388,3 +388,54 @@ export interface HomeOfferRow {
   appliesToAllClinics?: boolean;
   clinicCount?: number;
 }
+
+/** Why a patient reported a clinic: the backend's fixed list, one label per value in the translations. */
+export type ClinicReportReason =
+  | 'WrongClinicDetails'
+  | 'ClinicClosedWhenOpen'
+  | 'StaffTreatment'
+  | 'LongWait'
+  | 'PriceDifferent'
+  | 'CleanlinessOrSafety'
+  | 'ConfirmedBookingCancelled'
+  | 'Other';
+
+/** Where a report stands: just arrived, read, or finished with. */
+export type ClinicReportState = 'New' | 'Reviewed' | 'Closed';
+
+/** One report as the console reads it: which clinic, why, when, and who reported (the clinic never sees that pair). */
+export interface ClinicReportRow {
+  id: string;
+  clinicId: string;
+  clinicNameAr: string | null;
+  clinicNameEn: string | null;
+  clinicSlug: string | null;
+  patientName: string | null;
+  patientPhone: string;
+  reason: ClinicReportReason;
+  details: string | null;
+  status: ClinicReportState;
+  /** The Saturday that starts the Cairo week the report was sent in. */
+  weekStart: string;
+  createdAt: string;
+  handledByPlatformAdminId: string | null;
+  handledBy: string | null;
+  handledAt: string | null;
+  internalNote: string | null;
+}
+
+/** How many reports stand in each state: the page's counter reads the first number. */
+export interface ClinicReportCounts {
+  new: number;
+  reviewed: number;
+  closed: number;
+  total: number;
+}
+
+/** The console's filters over the reports list. */
+export interface ClinicReportFilters {
+  status?: ClinicReportState;
+  clinicId?: string;
+  from?: string;
+  to?: string;
+}

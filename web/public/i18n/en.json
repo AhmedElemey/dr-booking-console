@@ -20,7 +20,8 @@
     "offers": "Home offers",
     "settlement": "Platform settlement",
     "platformCoupons": "Platform coupons",
-    "places": "Places"
+    "places": "Places",
+    "reports": "Patient reports"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -546,5 +547,48 @@
     "citiesCount": "cities",
     "unavailable": "The place list could not be loaded. Try again in a moment.",
     "savedToast": "Saved"
+  },
+  "reports": {
+    "title": "Patient reports",
+    "subtitle": "What patients said about a clinic. A report reaches the console only: the clinic never learns who reported it, or that a report exists.",
+    "newLabel": "New reports",
+    "newCount": "{{count}} new",
+    "state": "State",
+    "anyState": "Every state",
+    "states": {
+      "New": "New",
+      "Reviewed": "Reviewed",
+      "Closed": "Closed"
+    },
+    "clinic": "Clinic",
+    "anyClinic": "Every clinic",
+    "from": "From",
+    "to": "To",
+    "empty": "No reports match these filters.",
+    "patient": "Reported by {{name}}",
+    "week": "Week of {{week}}",
+    "handled": "Handled by {{who}}",
+    "noteLine": "Internal note: {{note}}",
+    "internalNote": "Internal note",
+    "internalNoteHint": "For the console only: the clinic never reads it.",
+    "saveStatus": "Save",
+    "reviewTitle": "Mark as reviewed",
+    "closeTitle": "Close the report",
+    "reopenTitle": "Move back to new",
+    "markReviewed": "Reviewed",
+    "markClosed": "Close",
+    "markNew": "Reopen",
+    "openClinic": "Open the clinic",
+    "statusSaved": "Report updated",
+    "reasons": {
+      "WrongClinicDetails": "Wrong details on the clinic page",
+      "ClinicClosedWhenOpen": "Closed when it should be open",
+      "StaffTreatment": "Bad treatment from the desk or the staff",
+      "LongWait": "A long wait, or a queue past the booked time",
+      "PriceDifferent": "The price was not the one shown",
+      "CleanlinessOrSafety": "Cleanliness or safety",
+      "ConfirmedBookingCancelled": "A confirmed booking cancelled without notice",
+      "Other": "Something else"
+    }
   }
 }
