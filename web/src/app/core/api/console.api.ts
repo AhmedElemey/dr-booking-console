@@ -19,6 +19,9 @@ import {
   ConsoleChallenge,
   ConsoleEnrolment,
   ConsoleSession,
+  DoctorVerification,
+  DoctorVerificationPage,
+  DoctorVerificationStatus,
   FeatureDefinition,
   FeatureUpdate,
   HomeOfferRow,
@@ -334,6 +337,42 @@ export class ConsoleApi {
   /** New, reviewed or closed, with the console's own note: it stays on the report and never travels to the clinic. */
   setReportStatus(id: string, status: ClinicReportState, note: string | null): Observable<ClinicReportRow> {
     return this.http.post<ClinicReportRow>(apiUrl(`/console/reports/${id}/status`), { status, note });
+  }
+
+  /** The doctors' papers, newest first, with the count still waiting for a decision. */
+  doctorVerifications(
+    status: DoctorVerificationStatus | null,
+    needsReview: boolean,
+    page = 1,
+    pageSize = 20,
+  ): Observable<DoctorVerificationPage> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (status) params = params.set('status', status);
+    if (needsReview) params = params.set('needsReview', 'true');
+    return this.http.get<DoctorVerificationPage>(apiUrl('/console/doctor-verifications'), {
+      params,
+      context: QUIET,
+    });
+  }
+
+  doctorVerification(id: string): Observable<DoctorVerification> {
+    return this.http.get<DoctorVerification>(apiUrl(`/console/doctor-verifications/${id}`));
+  }
+
+  /** The card photo itself, fetched with the console session: there is no public URL for it. */
+  doctorVerificationCard(id: string): Observable<Blob> {
+    return this.http.get(apiUrl(`/console/doctor-verifications/${id}/card`), { responseType: 'blob' });
+  }
+
+  approveDoctorVerification(id: string): Observable<DoctorVerification> {
+    return this.http.post<DoctorVerification>(apiUrl(`/console/doctor-verifications/${id}/approve`), {});
+  }
+
+  /** A refusal needs a reason: the doctor reads it and sends his papers again. */
+  rejectDoctorVerification(id: string, reason: string): Observable<DoctorVerification> {
+    return this.http.post<DoctorVerification>(apiUrl(`/console/doctor-verifications/${id}/reject`), {
+      reason,
+    });
   }
 
   audit(clinicId: string | null, page: number, pageSize = 50): Observable<Page<AuditEntry>> {

@@ -21,7 +21,8 @@
     "settlement": "Platform settlement",
     "platformCoupons": "Platform coupons",
     "places": "Places",
-    "reports": "Patient reports"
+    "reports": "Patient reports",
+    "verifications": "Verification"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -590,5 +591,34 @@
       "ConfirmedBookingCancelled": "A confirmed booking cancelled without notice",
       "Other": "Something else"
     }
+  },
+  "verifications": {
+    "title": "Doctor verification",
+    "subtitle": "A doctor or his clinic sends the syndicate number and a photo of the card, and this page is the only place they are approved or refused, with a reason the doctor reads.",
+    "status": "Status",
+    "anyStatus": "Every status",
+    "pending": "Waiting for a decision",
+    "approved": "Approved",
+    "rejected": "Refused",
+    "needsReviewOnly": "Needs review only",
+    "waiting": "{{count}} waiting for a decision",
+    "empty": "No submissions in this status yet.",
+    "needsReview": "Needs review",
+    "verified": "Badge showing",
+    "syndicate": "Syndicate number {{number}}",
+    "submittedAt": "Sent {{at}}",
+    "submittedBy": "Sent by {{who}}",
+    "reviewedAt": "Decided {{at}}",
+    "reason": "Refused: {{reason}}",
+    "openCard": "Open the card",
+    "approve": "Approve",
+    "reject": "Refuse",
+    "rejectReason": "Reason for refusing",
+    "rejectHint": "This is the line the doctor reads when he is asked to send his papers again.",
+    "cardAlt": "The syndicate card photo",
+    "cardUnavailable": "The card could not be loaded.",
+    "approvedSaved": "Approved: the badge shows on the site and in the app.",
+    "rejectedSaved": "Refused: the doctor sees your reason and can send his papers again.",
+    "rejectReasonRequired": "Write the reason before refusing."
   }
 }
