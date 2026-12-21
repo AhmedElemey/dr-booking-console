@@ -49,6 +49,11 @@ import { LanguageService } from '../i18n/language.service';
           <mat-icon>flag</mat-icon>
           <span class="shell-nav-label">{{ 'shell.reports' | translate }}</span>
         </a>
+
+        <a routerLink="/verifications" routerLinkActive="active">
+          <mat-icon>verified_user</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.verifications' | translate }}</span>
+        </a>
         <a routerLink="/places" routerLinkActive="active">
           <mat-icon>map</mat-icon>
           <span class="shell-nav-label">{{ 'shell.places' | translate }}</span>

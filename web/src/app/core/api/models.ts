@@ -439,3 +439,38 @@ export interface ClinicReportFilters {
   from?: string;
   to?: string;
 }
+
+/** Where one submission of a doctor's papers stands. */
+export type DoctorVerificationStatus = 'pending' | 'approved' | 'rejected';
+
+/** One submission of a doctor's syndicate number and card photo, as the console reviews it. */
+export interface DoctorVerification {
+  id: string;
+  doctorId: string;
+  doctorUserId: string;
+  doctorNameAr: string;
+  doctorNameEn: string;
+  clinicId: string;
+  clinicNameAr: string;
+  clinicNameEn: string;
+  syndicateNumber: string;
+  status: DoctorVerificationStatus;
+  rejectReason: string | null;
+  submittedByUserId: string;
+  submittedByName: string | null;
+  submittedAt: string;
+  reviewedByPlatformAdminId: string | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  cardFileName: string;
+  cardBytes: number;
+  /** The badge is right now: an approval still matches the doctor's name, number and card. */
+  verified: boolean;
+  /** Approved once, but the doctor's data changed since: he is listed for a new review. */
+  needsReview: boolean;
+}
+
+/** One page of submissions, with the count the console's badge shows. */
+export interface DoctorVerificationPage extends Page<DoctorVerification> {
+  pendingCount: number;
+}

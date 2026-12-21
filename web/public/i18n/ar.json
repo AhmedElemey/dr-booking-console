@@ -21,7 +21,8 @@
     "settlement": "تسوية المنصة",
     "platformCoupons": "كوبونات المنصة",
     "places": "الأماكن",
-    "reports": "بلاغات المرضى"
+    "reports": "بلاغات المرضى",
+    "verifications": "توثيق الأطباء"
   },
   "login": {
     "subtitleBefore": "سجّل الدخول إلى لوحة المشرف العام لـ ",
@@ -590,5 +591,34 @@
       "ConfirmedBookingCancelled": "حجز مؤكد اتلغى من غير إشعار",
       "Other": "حاجة تانية"
     }
+  },
+  "verifications": {
+    "title": "توثيق الأطباء",
+    "subtitle": "الطبيب أو عيادته بيبعت رقم النقابة وصورة الكارنيه، والصفحة دي هي المكان الوحيد للموافقة أو الرفض بسبب الدكتور بيقراه.",
+    "status": "الحالة",
+    "anyStatus": "كل الحالات",
+    "pending": "مستني قرار",
+    "approved": "موثّق",
+    "rejected": "مرفوض",
+    "needsReviewOnly": "اللي محتاج مراجعة بس",
+    "waiting": "{{count}} طلب مستني قرار",
+    "empty": "مفيش طلبات توثيق في الحالة دي.",
+    "needsReview": "محتاج مراجعة",
+    "verified": "البادج ظاهر",
+    "syndicate": "رقم النقابة {{number}}",
+    "submittedAt": "اتقدم {{at}}",
+    "submittedBy": "قدّمه {{who}}",
+    "reviewedAt": "اتقرر {{at}}",
+    "reason": "سبب الرفض: {{reason}}",
+    "openCard": "افتح الكارنيه",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "rejectReason": "سبب الرفض",
+    "rejectHint": "ده السطر اللي الدكتور هيقراه لما نطلب منه يبعت أوراقه تاني.",
+    "cardAlt": "صورة كارنيه النقابة",
+    "cardUnavailable": "الصورة مش متاحة.",
+    "approvedSaved": "اتوافق عليه، والبادج هيظهر في الموقع والأبلكيشن.",
+    "rejectedSaved": "اترفض، والدكتور هيشوف السبب ويقدر يبعت أوراقه تاني.",
+    "rejectReasonRequired": "اكتب سبب الرفض الأول."
   }
 }
