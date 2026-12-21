@@ -106,18 +106,21 @@ describe('ReportsPage', () => {
     const page = fixture.componentInstance as unknown as {
       move: (row: ClinicReportRow, status: string) => Promise<void>;
     };
-    await page.move(report, 'Closed');
-    fixture.detectChanges();
+
+    // The move waits on the API, so it is started and its two requests are answered in turn.
+    const moving = page.move(report, 'Closed');
+    await tick();
 
     const moved = http.expectOne((request) => request.url.includes('/reports/report-1/status'));
     expect(moved.request.method).toBe('POST');
     expect(moved.request.body).toEqual({ status: 'Closed', note: 'اتكلمنا مع العيادة' });
     moved.flush({ ...report, status: 'Closed', internalNote: 'اتكلمنا مع العيادة', handledBy: 'admin@drbooking.test' });
+    await tick();
 
     http
       .expectOne((request) => request.url.endsWith('/console/reports/counts'))
       .flush({ new: 0, reviewed: 0, closed: 1, total: 1 });
-    await tick();
+    await moving;
     fixture.detectChanges();
 
     expect(toast.success).toHaveBeenCalledWith('reports.statusSaved');
