@@ -101,9 +101,11 @@ import { ToastService } from '../../core/http/toast.service';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.slug' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.slug" name="slug" />
-          <mat-hint>{{ 'validation.slug' | translate }}</mat-hint>
+          <!-- One hint per field: Material refuses a second one, and a refused slug is the line that matters. -->
           @if (slugError(); as key) {
             <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          } @else {
+            <mat-hint>{{ 'validation.slug' | translate }}</mat-hint>
           }
         </mat-form-field>
       </div>
