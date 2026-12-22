@@ -30,17 +30,19 @@ const coupon = {
 describe('PlatformCouponsPage', () => {
   let fixture: ComponentFixture<PlatformCouponsPage>;
   let http: HttpTestingController;
+  let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const text = (): string => element().textContent ?? '';
 
   beforeEach(async () => {
+    toast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         ...provideTestApi(),
         ...provideTestTranslations('en'),
         provideHttpClientTesting(),
-        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+        { provide: ToastService, useValue: toast },
       ],
     });
     fixture = TestBed.createComponent(PlatformCouponsPage);
@@ -80,5 +82,60 @@ describe('PlatformCouponsPage', () => {
     expect(labels.some((label) => label.toLowerCase().includes('delete'))).toBe(false);
     // The edit form is where it is switched off, and it is on the page.
     expect(labels.some((label) => label.toLowerCase().includes('new coupon'))).toBe(true);
+  });
+
+  // Item 11: a refused coupon used to answer with one generic toast, so the supervisor never learned which field the
+  // API refused. Each reason now sits under its own field, and only a failure with no field to sit under is a toast.
+  it('shows the API reason under the field it names', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      draft: { code: string };
+      save(): Promise<void>;
+    };
+
+    page.startNew();
+    fixture.detectChanges();
+    page.draft.code = 'AB';
+    const saving = page.save();
+    await Promise.resolve();
+
+    const request = http.expectOne((r) => r.url.endsWith('/console/platform-coupons') && r.method === 'POST');
+    request.flush(
+      {
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: { code: ['code must be 3-20 characters: letters A-Z, digits and hyphens.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await saving;
+    fixture.detectChanges();
+
+    const field = element().querySelector('mat-form-field');
+    expect(text()).toContain('code must be 3-20 characters');
+    expect(field?.querySelector('.field-error')?.textContent).toContain('code must be 3-20 characters');
+    // The reason is under the field, so the generic toast does not repeat it.
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('still says something when the failure names no field', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+    };
+
+    page.startNew();
+    fixture.detectChanges();
+    const saving = page.save();
+    await Promise.resolve();
+
+    http
+      .expectOne((r) => r.url.endsWith('/console/platform-coupons') && r.method === 'POST')
+      .flush({ status: 500, code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+    await saving;
+
+    expect(toast.error).toHaveBeenCalled();
   });
 });
