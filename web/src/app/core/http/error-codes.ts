@@ -15,6 +15,7 @@ export const KNOWN_ERROR_CODES = [
   'FEATURE_NOT_FOUND',
   'FEATURE_NOT_AVAILABLE',
   'SLUG_TAKEN',
+  'COUPON_CODE_TAKEN',
   'EMAIL_TAKEN',
   'PHONE_TAKEN',
   'PHONE_IN_USE',
@@ -62,10 +63,19 @@ const KNOWN_API_MESSAGES: readonly (readonly [RegExp, string])[] = [
   [/valid egyptian phone number/i, 'errors.INVALID_CLINIC_PHONE'],
   [/valid egyptian mobile number/i, 'errors.INVALID_MOBILE'],
   [/slug is already used/i, 'errors.SLUG_TAKEN'],
+  // The platform coupon form and the settlement period, in the order the API can refuse them. The console has its own
+  // Arabic for each, because the API answers in English whatever language the console asked for.
+  [/code must be 3-20 characters/i, 'validation.couponCode'],
+  [/this code is already in use/i, 'errors.COUPON_CODE_TAKEN'],
+  [/validto must not be before validfrom/i, 'validation.couponDates'],
+  [/^to must not be before from/i, 'validation.periodDates'],
+  [/a percent discount is at most 100/i, 'validation.couponPercent'],
+  [/pick at least one clinic/i, 'validation.couponClinics'],
+  [/value must be greater than zero/i, 'validation.couponValue'],
 ];
 
 /** The console's own message key for a known API validation text, or null when it has none. */
-function localizedKey(text: string | undefined): string | null {
+export function knownApiMessageKey(text: string | undefined): string | null {
   if (!text) return null;
   for (const [pattern, key] of KNOWN_API_MESSAGES) {
     if (pattern.test(text)) return key;
@@ -76,6 +86,16 @@ function localizedKey(text: string | undefined): string | null {
 /** Field errors of a 400 problem, keyed by field name. */
 export function fieldErrors(error: unknown): Record<string, string[]> {
   return problemOf(error)?.errors ?? {};
+}
+
+/**
+ * The same field errors keyed by lower-case field name, which is how a form looks one up: the API names the field the
+ * way its own contract does, and a form should not miss the reason because of the case it arrived in.
+ */
+export function fieldErrorsByField(error: unknown): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(fieldErrors(error)).map(([field, messages]) => [field.toLowerCase(), messages]),
+  );
 }
 
 /**
@@ -90,13 +110,13 @@ export function errorText(error: unknown): { key: string } | { text: string } {
   const problem = problemOf(error);
   const field = problem?.errors ? Object.values(problem.errors).flat()[0] : undefined;
   if (field) {
-    const key = localizedKey(field);
+    const key = knownApiMessageKey(field);
     return key ? { key } : { text: field };
   }
   const code = errorCode(error);
   if ((KNOWN_ERROR_CODES as readonly string[]).includes(code)) return { key: errorMessageKey(code) };
   if (problem?.detail) {
-    const key = localizedKey(problem.detail);
+    const key = knownApiMessageKey(problem.detail);
     return key ? { key } : { text: problem.detail };
   }
   return { key: 'errors.UNKNOWN' };

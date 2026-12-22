@@ -12,6 +12,7 @@ import { ConsoleApi } from '../../core/api/console.api';
 import { Clinic, PlatformCoupon, PlatformCouponInput } from '../../core/api/models';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
+import { fieldErrorsByField, knownApiMessageKey } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 
 /** The form as the fields hold it: dates as yyyy-mm-dd, numbers as text until they are sent. */
@@ -84,6 +85,9 @@ interface CouponDraft {
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.code' | translate }}</mat-label>
             <input matInput [(ngModel)]="d.code" name="code" dir="ltr" required maxlength="20" />
+            @for (message of fieldError('code'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -92,56 +96,89 @@ interface CouponDraft {
               <mat-option value="Percent">{{ 'platformCoupons.percent' | translate }}</mat-option>
               <mat-option value="Fixed">{{ 'platformCoupons.fixed' | translate }}</mat-option>
             </mat-select>
+            @for (message of fieldError('discountType'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.value' | translate }}</mat-label>
             <input matInput type="number" [(ngModel)]="d.value" name="value" min="1" required />
+            @for (message of fieldError('value'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.maxDiscount' | translate }}</mat-label>
             <input matInput type="number" [(ngModel)]="d.maxDiscountEgp" name="maxDiscountEgp" min="1" />
+            @for (message of fieldError('maxDiscountEgp'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.titleAr' | translate }}</mat-label>
             <input matInput [(ngModel)]="d.titleAr" name="titleAr" required maxlength="200" />
+            @for (message of fieldError('titleAr'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.titleEn' | translate }}</mat-label>
             <input matInput [(ngModel)]="d.titleEn" name="titleEn" required maxlength="200" dir="ltr" />
+            @for (message of fieldError('titleEn'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.descriptionAr' | translate }}</mat-label>
             <input matInput [(ngModel)]="d.descriptionAr" name="descriptionAr" maxlength="1000" />
+            @for (message of fieldError('descriptionAr'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.descriptionEn' | translate }}</mat-label>
             <input matInput [(ngModel)]="d.descriptionEn" name="descriptionEn" maxlength="1000" dir="ltr" />
+            @for (message of fieldError('descriptionEn'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.validFrom' | translate }}</mat-label>
             <input matInput type="date" [(ngModel)]="d.validFrom" name="validFrom" required />
+            @for (message of fieldError('validFrom'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.validTo' | translate }}</mat-label>
             <input matInput type="date" [(ngModel)]="d.validTo" name="validTo" required />
+            @for (message of fieldError('validTo'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.maxRedemptions' | translate }}</mat-label>
             <input matInput type="number" [(ngModel)]="d.maxRedemptions" name="maxRedemptions" min="1" />
+            @for (message of fieldError('maxRedemptions'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.perPatientLimit' | translate }}</mat-label>
             <input matInput type="number" [(ngModel)]="d.perPatientLimit" name="perPatientLimit" min="1" />
+            @for (message of fieldError('perPatientLimit'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -150,7 +187,14 @@ interface CouponDraft {
               <mat-option value="Clinic">{{ 'platformCoupons.fundingClinic' | translate }}</mat-option>
               <mat-option value="Platform">{{ 'platformCoupons.fundingPlatform' | translate }}</mat-option>
             </mat-select>
-            <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
+            <!-- One hint per field: Material refuses a second one, so the reason takes the helper line's place. -->
+            @if (fieldError('funding').length) {
+              @for (message of fieldError('funding'); track message) {
+                <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+              }
+            } @else {
+              <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -174,6 +218,9 @@ interface CouponDraft {
                 <mat-option [value]="clinic.id">{{ clinicName(clinic) }}</mat-option>
               }
             </mat-select>
+            @for (message of fieldError('clinicIds'); track message) {
+              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            }
           </mat-form-field>
         }
 
@@ -294,6 +341,9 @@ interface CouponDraft {
     .muted {
       opacity: 0.75;
     }
+    .field-error {
+      color: var(--mat-sys-error);
+    }
   `,
 })
 export class PlatformCouponsPage {
@@ -309,6 +359,8 @@ export class PlatformCouponsPage {
   protected readonly search = signal('');
   protected readonly draft = signal<CouponDraft | null>(null);
   protected readonly editingId = signal<string | null>(null);
+  /** What the API refused, by field: the reason belongs under the field it names, not only in a toast (item 11). */
+  protected readonly fieldErrors = signal<Record<string, string[]>>({});
 
   constructor() {
     void this.load();
@@ -367,8 +419,17 @@ export class PlatformCouponsPage {
     }
   }
 
+  /** The reasons the API gave for one field, in the console's language where it has its own wording. */
+  protected fieldError(field: string): string[] {
+    return (this.fieldErrors()[field.toLowerCase()] ?? []).map((message) => {
+      const key = knownApiMessageKey(message);
+      return key ? this.translate.instant(key) : message;
+    });
+  }
+
   protected startNew(): void {
     this.editingId.set(null);
+    this.fieldErrors.set({});
     this.draft.set({
       code: '',
       titleAr: '',
@@ -391,6 +452,7 @@ export class PlatformCouponsPage {
 
   protected startEdit(coupon: PlatformCoupon): void {
     this.editingId.set(coupon.id);
+    this.fieldErrors.set({});
     this.draft.set({
       code: coupon.code,
       titleAr: coupon.titleAr,
@@ -414,6 +476,7 @@ export class PlatformCouponsPage {
   protected cancel(): void {
     this.draft.set(null);
     this.editingId.set(null);
+    this.fieldErrors.set({});
   }
 
   protected onScopeChange(all: boolean): void {
@@ -448,6 +511,8 @@ export class PlatformCouponsPage {
       funding: draft.funding,
     };
 
+    // Each attempt starts clean: a reason from the previous attempt must not outlive the field it was about.
+    this.fieldErrors.set({});
     this.saving.set(true);
     try {
       const id = this.editingId();
@@ -461,9 +526,14 @@ export class PlatformCouponsPage {
 
       this.cancel();
       await this.load();
-    } catch {
-      // The API's own message is the one that says which field it refused; the toast keeps it visible.
-      this.toast.error('platformCoupons.saveFailed');
+    } catch (error) {
+      // A 400 names the fields it refused: each reason goes under its own field, where the supervisor is looking.
+      // Anything else has no field to sit under, so the API's own message goes in a toast instead of a generic line.
+      const byField = fieldErrorsByField(error);
+      this.fieldErrors.set(byField);
+      if (Object.keys(byField).length === 0) {
+        this.toast.error(error);
+      }
     } finally {
       this.saving.set(false);
     }

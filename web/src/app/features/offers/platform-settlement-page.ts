@@ -11,6 +11,7 @@ import { ConsoleApi } from '../../core/api/console.api';
 import { PlatformSettlement, PlatformSettlementRow } from '../../core/api/models';
 import { LanguageService } from '../../core/i18n/language.service';
 import { localized } from '../../core/i18n/localized';
+import { fieldErrorsByField, knownApiMessageKey } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
 
 /**
@@ -41,10 +42,16 @@ import { ToastService } from '../../core/http/toast.service';
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'settlement.from' | translate }}</mat-label>
         <input matInput type="date" [attr.lang]="dateLanguage()" [ngModel]="from()" (ngModelChange)="from.set($event)" name="from" />
+        @for (message of fieldError('from'); track message) {
+          <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+        }
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'settlement.to' | translate }}</mat-label>
         <input matInput type="date" [attr.lang]="dateLanguage()" [ngModel]="to()" (ngModelChange)="to.set($event)" name="to" />
+        @for (message of fieldError('to'); track message) {
+          <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+        }
       </mat-form-field>
       <button mat-flat-button type="button" (click)="load()">
         <mat-icon>search</mat-icon>{{ 'settlement.show' | translate }}
@@ -115,6 +122,10 @@ import { ToastService } from '../../core/http/toast.service';
       font-weight: 600;
     }
 
+    .field-error {
+      color: var(--mat-sys-error);
+    }
+
     .empty {
       text-align: center;
       padding: 48px 16px;
@@ -133,6 +144,8 @@ export class PlatformSettlementPage {
   protected readonly loading = signal(false);
   protected readonly from = signal(this.dayOffset(-30));
   protected readonly to = signal(this.dayOffset(0));
+  /** The reason the API gave for one end of the period, shown under that field (item 11). */
+  protected readonly fieldErrors = signal<Record<string, string[]>>({});
 
   constructor() {
     this.load();
@@ -145,6 +158,7 @@ export class PlatformSettlementPage {
       return;
     }
 
+    this.fieldErrors.set({});
     this.loading.set(true);
     this.api.platformSettlement(from, to).subscribe({
       next: (settlement) => {
@@ -152,10 +166,23 @@ export class PlatformSettlementPage {
         this.rows.set(settlement.rows);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.loading.set(false);
-        this.toast.error('settlement.failed');
+        // A refused period names the end it refuses: that reason belongs under the field, not in a toast.
+        const byField = fieldErrorsByField(error);
+        this.fieldErrors.set(byField);
+        if (Object.keys(byField).length === 0) {
+          this.toast.error(error);
+        }
       },
+    });
+  }
+
+  /** The reasons the API gave for one end of the period, in the console's language where it has its own wording. */
+  protected fieldError(field: string): string[] {
+    return (this.fieldErrors()[field] ?? []).map((message) => {
+      const key = knownApiMessageKey(message);
+      return key ? this.translate.instant(key) : message;
     });
   }
 
