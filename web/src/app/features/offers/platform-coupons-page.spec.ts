@@ -1,6 +1,8 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import en from '../../../../public/i18n/en.json';
+import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
 import { PlatformCouponsPage } from './platform-coupons-page';
@@ -115,10 +117,79 @@ describe('PlatformCouponsPage', () => {
     // The search box is the first form field on the page, so the field the reason
     // belongs to is found from the input the API named, not by position.
     const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
-    expect(text()).toContain('code must be 3-20 characters');
-    expect(field?.querySelector('.field-error')?.textContent).toContain('code must be 3-20 characters');
+    // The console's own sentence for this refusal, not the API's: it is the same in both languages now.
+    expect(text()).toContain('A coupon code is 3-20 characters');
+    expect(field?.querySelector('.field-error')?.textContent).toContain('A coupon code is 3-20 characters');
     // The reason is under the field, so the generic toast does not repeat it.
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('shows the reason in the console language, under the field it names', async () => {
+    TestBed.inject(LanguageService).use('ar');
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      draft: { code: string };
+      save(): Promise<void>;
+    };
+
+    page.startNew();
+    fixture.detectChanges();
+    page.draft.code = 'AB';
+    const saving = page.save();
+    await Promise.resolve();
+    http
+      .expectOne((r) => r.url.endsWith('/console/platform-coupons') && r.method === 'POST')
+      .flush(
+        {
+          status: 400,
+          code: 'VALIDATION_FAILED',
+          errors: { code: ['code must be 3-20 characters: letters A-Z, digits and hyphens.'] },
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await saving;
+    fixture.detectChanges();
+
+    const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
+    // The API answers in English whatever language the console asked for; the console has its own Arabic for it.
+    expect(field?.querySelector('.field-error')?.textContent).toContain('كود الخصم من 3 إلى 20 حرفًا');
+    expect(text()).not.toContain('code must be 3-20 characters');
+  });
+
+  it('shows the funding helper only while there is no reason to show', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+    };
+    const fundingField = (): Element | undefined =>
+      [...element().querySelectorAll('mat-form-field')].find((field) =>
+        field.querySelector('mat-select[name="funding"]'),
+      );
+
+    page.startNew();
+    fixture.detectChanges();
+    expect(fundingField()?.textContent).toContain(en.platformCoupons.fundingHint);
+
+    const saving = page.save();
+    await Promise.resolve();
+    http
+      .expectOne((r) => r.url.endsWith('/console/platform-coupons') && r.method === 'POST')
+      .flush(
+        {
+          status: 400,
+          code: 'VALIDATION_FAILED',
+          errors: { funding: ['funding must be Clinic or Platform.'] },
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await saving;
+    fixture.detectChanges();
+
+    // One hint per field: the reason takes the helper line's place instead of sitting beside it.
+    expect(fundingField()?.querySelector('.field-error')?.textContent).toContain('funding must be Clinic or Platform.');
+    expect(fundingField()?.textContent).not.toContain(en.platformCoupons.fundingHint);
   });
 
   it('still says something when the failure names no field', async () => {

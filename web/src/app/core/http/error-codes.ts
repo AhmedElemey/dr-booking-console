@@ -15,6 +15,7 @@ export const KNOWN_ERROR_CODES = [
   'FEATURE_NOT_FOUND',
   'FEATURE_NOT_AVAILABLE',
   'SLUG_TAKEN',
+  'COUPON_CODE_TAKEN',
   'EMAIL_TAKEN',
   'PHONE_TAKEN',
   'PHONE_IN_USE',
@@ -62,6 +63,15 @@ const KNOWN_API_MESSAGES: readonly (readonly [RegExp, string])[] = [
   [/valid egyptian phone number/i, 'errors.INVALID_CLINIC_PHONE'],
   [/valid egyptian mobile number/i, 'errors.INVALID_MOBILE'],
   [/slug is already used/i, 'errors.SLUG_TAKEN'],
+  // The platform coupon form and the settlement period, in the order the API can refuse them. The console has its own
+  // Arabic for each, because the API answers in English whatever language the console asked for.
+  [/code must be 3-20 characters/i, 'validation.couponCode'],
+  [/this code is already in use/i, 'errors.COUPON_CODE_TAKEN'],
+  [/validto must not be before validfrom/i, 'validation.couponDates'],
+  [/^to must not be before from/i, 'validation.periodDates'],
+  [/a percent discount is at most 100/i, 'validation.couponPercent'],
+  [/pick at least one clinic/i, 'validation.couponClinics'],
+  [/value must be greater than zero/i, 'validation.couponValue'],
 ];
 
 /** The console's own message key for a known API validation text, or null when it has none. */

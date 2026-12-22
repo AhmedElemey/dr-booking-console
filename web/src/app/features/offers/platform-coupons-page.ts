@@ -187,10 +187,14 @@ interface CouponDraft {
               <mat-option value="Clinic">{{ 'platformCoupons.fundingClinic' | translate }}</mat-option>
               <mat-option value="Platform">{{ 'platformCoupons.fundingPlatform' | translate }}</mat-option>
             </mat-select>
-            @for (message of fieldError('funding'); track message) {
-              <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+            <!-- One hint per field: Material refuses a second one, so the reason takes the helper line's place. -->
+            @if (fieldError('funding').length) {
+              @for (message of fieldError('funding'); track message) {
+                <mat-hint class="field-error" role="alert">{{ message }}</mat-hint>
+              }
+            } @else {
+              <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
             }
-            <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">

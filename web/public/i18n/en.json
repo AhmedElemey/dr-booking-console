@@ -150,7 +150,13 @@
     "appId": "Use a reverse-domain id like com.smilecare.app.",
     "androidAppId": "Use lowercase letters and digits in an id like com.smilecare.app. Underscores are not allowed: the id is also the payment-return link scheme.",
     "color": "Use hex colours like #0F766E.",
-    "email": "Enter an email address, for example name@example.com"
+    "email": "Enter an email address, for example name@example.com",
+    "couponCode": "A coupon code is 3-20 characters: capital letters, digits and hyphens.",
+    "couponDates": "The end date cannot be before the start date.",
+    "periodDates": "The end date cannot be before the start date.",
+    "couponPercent": "A percent discount is 100% at most.",
+    "couponClinics": "Pick at least one clinic, or make the coupon work at every clinic.",
+    "couponValue": "The value must be greater than zero."
   },
   "brand": {
     "primary": "Primary colour",
@@ -366,7 +372,8 @@
     "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
     "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again.",
     "PHONE_TAKEN": "An account with this mobile number already exists.",
-    "PHONE_IN_USE": "This phone number belongs to another account type."
+    "PHONE_IN_USE": "This phone number belongs to another account type.",
+    "COUPON_CODE_TAKEN": "That coupon code is already in use."
   },
   "password": {
     "title": "Change password",

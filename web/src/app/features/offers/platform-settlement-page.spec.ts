@@ -86,7 +86,10 @@ describe('PlatformSettlementPage', () => {
 
     const fields = [...(fixture.nativeElement as HTMLElement).querySelectorAll('mat-form-field')];
     const toField = fields[1];
-    expect(toField.querySelector('.field-error')?.textContent).toContain('to must not be before from.');
+    // The console's own sentence for it, not the API's: the same refusal reads the same in both languages now.
+    expect(toField.querySelector('.field-error')?.textContent).toContain(
+      'The end date cannot be before the start date.',
+    );
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
