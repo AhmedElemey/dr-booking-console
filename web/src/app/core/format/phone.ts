@@ -21,6 +21,22 @@ export function normalizeEgyptPhone(input: string): string | null {
 }
 
 /**
+ * An Egyptian clinic line: a mobile (010/011/012/015) or a landline (area code 2-9, 8 or 9 digits in all), normalized
+ * to E.164, or null when it is neither. The API applies the same two shapes, so the form refuses exactly what the
+ * server would refuse instead of letting the supervisor submit and read the answer afterwards.
+ */
+export function normalizeClinicPhone(input: string): string | null {
+  const mobile = normalizeEgyptPhone(input);
+  if (mobile) {
+    return mobile;
+  }
+  const cleaned = toAsciiDigits(input).replace(/[\s\-().]/g, '');
+  const digits = cleaned.startsWith('00') ? `+${cleaned.slice(2)}` : cleaned;
+  const match = /^(?:\+?20|0)?([2-9]\d{7,8})$/.exec(digits);
+  return match ? `+20${match[1]}` : null;
+}
+
+/**
  * A number as the console shows it, grouped the way the dashboard, the website and the app group one:
  * `+20 101 234 5678` for a mobile, `+20 2 2578 1234` for a Cairo landline, `+20 40 123 4567` for a governorate one.
  * Anything that is not an Egyptian number comes back as it arrived: guessing its country would read worse than

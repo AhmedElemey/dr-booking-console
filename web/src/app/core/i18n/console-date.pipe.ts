@@ -16,9 +16,21 @@ export class ConsoleDatePipe implements PipeTransform {
   private readonly language = inject(LanguageService);
 
   transform(value: Date | string | number | null | undefined, format = 'short'): string {
-    if (value === null || value === undefined || value === '') {
-      return '';
-    }
-    return formatDate(value, format, this.language.language() === 'ar' ? 'ar' : 'en-US');
+    return consoleDate(value, format, this.language.language());
   }
+}
+
+/**
+ * The same date, for a line that is built in code instead of the template (the week a report covers is read inside a
+ * translated sentence). Both paths use this one function, so a date never reads two ways on the same screen.
+ */
+export function consoleDate(
+  value: Date | string | number | null | undefined,
+  format = 'short',
+  language: 'ar' | 'en' = 'en',
+): string {
+  if (value === null || value === undefined || value === '') {
+    return '';
+  }
+  return formatDate(value, format, language === 'ar' ? 'ar' : 'en-US');
 }
