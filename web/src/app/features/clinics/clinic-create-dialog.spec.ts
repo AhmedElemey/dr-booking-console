@@ -242,4 +242,48 @@ describe('the dialog title', () => {
     const heading = (fixture.nativeElement as HTMLElement).querySelector('h2[mat-dialog-title]')!;
     expect(heading.textContent).toBe(title);
   });
+
+  // Item 12: the mobile and the identifier are checked here, so a "123" phone or a "Smile Care" slug is refused before
+  // the request, with the reason under the field, instead of travelling to the API and coming back as a toast.
+  it('refuses a phone that is not an Egyptian number, and a slug the API would have to rewrite', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = fixture.componentInstance as unknown as {
+      draft: Record<string, string>;
+      complete(): boolean;
+      phoneError(): string | null;
+      slugError(): string | null;
+    };
+
+    Object.assign(dialog.draft, {
+      nameAr: 'عيادة',
+      nameEn: 'Clinic',
+      addressAr: 'شارع',
+      addressEn: 'Street',
+      governorateId: 'g1',
+      cityId: 'c1',
+      phone: '123',
+      slug: '',
+    });
+    expect(dialog.phoneError()).toBe('errors.INVALID_CLINIC_PHONE');
+    expect(dialog.complete()).toBe(false);
+    fixture.detectChanges();
+    expect(el.querySelector('.field-error')?.textContent).toContain('Enter a valid Egyptian phone number');
+
+    // A landline is a clinic's line too, so it passes.
+    dialog.draft['phone'] = '0221234567';
+    expect(dialog.phoneError()).toBeNull();
+    expect(dialog.complete()).toBe(true);
+
+    dialog.draft['slug'] = 'Smile Care';
+    expect(dialog.slugError()).toBe('validation.slug');
+    expect(dialog.complete()).toBe(false);
+    fixture.detectChanges();
+    expect(el.querySelector('.field-error')?.textContent).toContain('Lowercase letters');
+
+    // Empty is allowed: the server derives the slug from the name.
+    dialog.draft['slug'] = '';
+    expect(dialog.slugError()).toBeNull();
+    expect(dialog.complete()).toBe(true);
+  });
 });

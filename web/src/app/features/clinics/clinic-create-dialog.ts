@@ -10,6 +10,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
 import { Clinic, ClinicDraft, PlaceCity, Places } from '../../core/api/models';
+import { normalizeClinicPhone } from '../../core/format/phone';
+import { isValidClinicSlug } from '../../core/format/slug';
 import { ToastService } from '../../core/http/toast.service';
 
 /**
@@ -92,11 +94,17 @@ import { ToastService } from '../../core/http/toast.service';
             name="phone"
             placeholder="+201000000000"
           />
+          @if (phoneError(); as key) {
+            <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.slug' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.slug" name="slug" />
           <mat-hint>{{ 'validation.slug' | translate }}</mat-hint>
+          @if (slugError(); as key) {
+            <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          }
         </mat-form-field>
       </div>
     </mat-dialog-content>
@@ -121,6 +129,9 @@ import { ToastService } from '../../core/http/toast.service';
     }
     .reference-error {
       margin: 0 0 8px;
+      color: var(--mat-sys-error);
+    }
+    .field-error {
       color: var(--mat-sys-error);
     }
 
@@ -189,13 +200,40 @@ export class ClinicCreateDialog {
     this.draft.cityId = city?.id ?? '';
   }
 
+  /**
+   * The line the clinic is reached on, checked before submit: the API takes an Egyptian mobile or landline and refuses
+   * anything else, and "123" used to travel all the way there and come back as a toast (item 12).
+   */
+  protected phoneError(): string | null {
+    const value = this.draft.phone.trim();
+    // An empty field is the required-field case, not a wrong format: Save is already disabled for it.
+    if (!value) {
+      return null;
+    }
+    return normalizeClinicPhone(value) ? null : 'errors.INVALID_CLINIC_PHONE';
+  }
+
+  /**
+   * The short link typed for the clinic, checked before submit: the API sanitizes a typed slug into shape, so a slug it
+   * had to change is a link the supervisor did not choose. Empty stays allowed - the server derives one from the name.
+   */
+  protected slugError(): string | null {
+    const value = this.draft.slug.trim();
+    if (!value) {
+      return null;
+    }
+    return isValidClinicSlug(value) ? null : 'validation.slug';
+  }
+
   /** The fields the API refuses to do without; the slug is optional and the server derives one from the name. */
   protected complete(): boolean {
     const d = this.draft;
     return (
       [d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.phone].every((value) => value.trim().length > 0) &&
       Boolean(d.governorateId) &&
-      Boolean(d.cityId)
+      Boolean(d.cityId) &&
+      !this.phoneError() &&
+      !this.slugError()
     );
   }
 

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { ConsoleDatePipe, consoleDate } from '../../core/i18n/console-date.pipe';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,7 +29,7 @@ import { ReportStatusDialog, ReportStatusData, ReportStatusResult } from './repo
 @Component({
   selector: 'app-reports-page',
   imports: [
-    DatePipe,
+    ConsoleDatePipe,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -105,7 +105,7 @@ import { ReportStatusDialog, ReportStatusData, ReportStatusResult } from './repo
             <span class="report-state" [attr.data-state]="report.status">
               {{ 'reports.states.' + report.status | translate }}
             </span>
-            <time class="report-when">{{ report.createdAt | date: 'short' }}</time>
+            <time class="report-when">{{ report.createdAt | consoleDate }}</time>
           </div>
 
           @if (report.details) {
@@ -115,7 +115,7 @@ import { ReportStatusDialog, ReportStatusData, ReportStatusResult } from './repo
           <p class="report-meta">
             <span>{{ 'reports.patient' | translate: { name: report.patientName || '—' } }}</span>
             <span class="report-phone" dir="ltr">{{ report.patientPhone }}</span>
-            <span>{{ 'reports.week' | translate: { week: report.weekStart } }}</span>
+            <span>{{ 'reports.week' | translate: { week: weekLabel(report) } }}</span>
             @if (report.handledBy) {
               <span>{{ 'reports.handled' | translate: { who: report.handledBy } }}</span>
             }
@@ -287,6 +287,11 @@ export class ReportsPage {
 
   protected clinicName(report: ClinicReportRow): string {
     return localized(this.languages.language(), report.clinicNameAr, report.clinicNameEn);
+  }
+
+  /** The week the report covers, in the console's date format: the same formatter the pipe uses (item 12). */
+  protected weekLabel(report: ClinicReportRow): string {
+    return consoleDate(report.weekStart, 'mediumDate', this.languages.language());
   }
 
   /** The reason is one of the fixed list, so its label is a translation key of its own. */
