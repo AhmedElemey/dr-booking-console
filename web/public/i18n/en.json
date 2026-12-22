@@ -5,7 +5,8 @@
     "next": "Next",
     "back": "Back",
     "save": "Save changes",
-    "saved": "Saved"
+    "saved": "Saved",
+    "edit": "Edit"
   },
   "shell": {
     "console": "Super admin console",
