@@ -332,6 +332,8 @@ export interface PlatformCoupon {
   appliesToAllClinics: boolean;
   /** Who carries the discount: the clinic by default, or the platform. */
   funding: 'Clinic' | 'Platform';
+  /** The code works only for a patient who has never booked before. */
+  firstBookingOnly: boolean;
   clinics: PlatformCouponClinic[];
   redemptionsCount: number;
   createdAt: string;
@@ -355,6 +357,8 @@ export interface PlatformCouponInput {
   appliesToAllClinics: boolean;
   clinicIds: string[];
   funding: 'Clinic' | 'Platform';
+  /** Omitted on an update keeps the stored flag, so an edit that never touches it cannot switch it off. */
+  firstBookingOnly?: boolean;
 }
 
 export interface HomeOfferRow {
