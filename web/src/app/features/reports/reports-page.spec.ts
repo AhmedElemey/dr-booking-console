@@ -1,4 +1,5 @@
-import { formatDate } from '@angular/common';
+import { formatDate, registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,6 +10,9 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
 import { ReportsPage } from './reports-page';
+
+// The console's bootstrap registers the Arabic locale (main.ts); a test that reads a date in Arabic needs it too.
+registerLocaleData(localeAr);
 
 const clinic: Clinic = {
   id: 'clinic-1',

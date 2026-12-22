@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import ar from '../../../../public/i18n/ar.json';
@@ -162,6 +163,60 @@ describe('ClinicCreateDialog', () => {
     // The grid never demands a column wider than the space it is given.
     expect(styles).toContain('minmax(min(100%, 240px), 1fr)');
   });
+
+  // Item 12: the mobile and the identifier are checked here, so a "123" phone or a "Smile Care" slug is refused before
+  // the request, with the reason under the field, instead of travelling to the API and coming back as a toast.
+  it('refuses a phone that is not an Egyptian number, and a slug the API would have to rewrite', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = fixture.componentInstance as unknown as {
+      complete(): boolean;
+      phoneError(): string | null;
+      slugError(): string | null;
+    };
+
+    // The form is filled the way a supervisor fills it: through the fields, so the model and the controls agree.
+    const type = async (name: string, value: string) => {
+      const input = el.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const choose = (name: string, value: string) => {
+      const select = fixture.debugElement.query(By.css(`mat-select[name="${name}"]`)).componentInstance as {
+        value: string;
+      };
+      select.value = value;
+      fixture.detectChanges();
+    };
+
+    await type('nameAr', 'عيادة');
+    await type('nameEn', 'Clinic');
+    await type('addressAr', 'شارع');
+    await type('addressEn', 'Street');
+    choose('governorateId', 'g1');
+    choose('cityId', 'c1');
+    await type('phone', '123');
+
+    expect(dialog.phoneError()).toBe('errors.INVALID_CLINIC_PHONE');
+    expect(dialog.complete()).toBe(false);
+    expect(el.querySelector('.field-error')?.textContent).toContain('Enter a valid Egyptian phone number');
+
+    // A landline is a clinic's line too, so it passes.
+    await type('phone', '0221234567');
+    expect(dialog.phoneError()).toBeNull();
+    expect(dialog.complete()).toBe(true);
+
+    await type('slug', 'Smile Care');
+    expect(dialog.slugError()).toBe('validation.slug');
+    expect(dialog.complete()).toBe(false);
+    expect(el.querySelector('.field-error')?.textContent).toContain('Lowercase letters');
+
+    // Empty is allowed: the server derives the slug from the name.
+    await type('slug', '');
+    expect(dialog.slugError()).toBeNull();
+    expect(dialog.complete()).toBe(true);
+  });
 });
 
 // QA: both dialog titles rendered with a space before the first letter, because the interpolation sat on its own line
@@ -243,47 +298,4 @@ describe('the dialog title', () => {
     expect(heading.textContent).toBe(title);
   });
 
-  // Item 12: the mobile and the identifier are checked here, so a "123" phone or a "Smile Care" slug is refused before
-  // the request, with the reason under the field, instead of travelling to the API and coming back as a toast.
-  it('refuses a phone that is not an Egyptian number, and a slug the API would have to rewrite', async () => {
-    const fixture = await open();
-    const el = fixture.nativeElement as HTMLElement;
-    const dialog = fixture.componentInstance as unknown as {
-      draft: Record<string, string>;
-      complete(): boolean;
-      phoneError(): string | null;
-      slugError(): string | null;
-    };
-
-    Object.assign(dialog.draft, {
-      nameAr: 'عيادة',
-      nameEn: 'Clinic',
-      addressAr: 'شارع',
-      addressEn: 'Street',
-      governorateId: 'g1',
-      cityId: 'c1',
-      phone: '123',
-      slug: '',
-    });
-    expect(dialog.phoneError()).toBe('errors.INVALID_CLINIC_PHONE');
-    expect(dialog.complete()).toBe(false);
-    fixture.detectChanges();
-    expect(el.querySelector('.field-error')?.textContent).toContain('Enter a valid Egyptian phone number');
-
-    // A landline is a clinic's line too, so it passes.
-    dialog.draft['phone'] = '0221234567';
-    expect(dialog.phoneError()).toBeNull();
-    expect(dialog.complete()).toBe(true);
-
-    dialog.draft['slug'] = 'Smile Care';
-    expect(dialog.slugError()).toBe('validation.slug');
-    expect(dialog.complete()).toBe(false);
-    fixture.detectChanges();
-    expect(el.querySelector('.field-error')?.textContent).toContain('Lowercase letters');
-
-    // Empty is allowed: the server derives the slug from the name.
-    dialog.draft['slug'] = '';
-    expect(dialog.slugError()).toBeNull();
-    expect(dialog.complete()).toBe(true);
-  });
 });
