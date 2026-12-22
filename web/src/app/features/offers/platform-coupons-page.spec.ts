@@ -112,7 +112,9 @@ describe('PlatformCouponsPage', () => {
     await saving;
     fixture.detectChanges();
 
-    const field = element().querySelector('mat-form-field');
+    // The search box is the first form field on the page, so the field the reason
+    // belongs to is found from the input the API named, not by position.
+    const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
     expect(text()).toContain('code must be 3-20 characters');
     expect(field?.querySelector('.field-error')?.textContent).toContain('code must be 3-20 characters');
     // The reason is under the field, so the generic toast does not repeat it.
