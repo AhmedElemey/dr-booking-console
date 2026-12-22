@@ -529,7 +529,9 @@
     "loadFailed": "The platform coupons could not be read.",
     "saveFailed": "The coupon was not saved.",
     "saved": "The coupon is saved.",
-    "created": "The coupon is created and waits for approval to show on the home screen (the Offers page)."
+    "created": "The coupon is created and waits for approval to show on the home screen (the Offers page).",
+    "firstBookingOnly": "First booking only",
+    "firstBookingOnlyHint": "The code works only for an account that has never booked before."
   },
   "places": {
     "title": "Governorates and cities",

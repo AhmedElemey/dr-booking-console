@@ -1,6 +1,7 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { PlatformCoupon } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
 import { PlatformCouponsPage } from './platform-coupons-page';
@@ -22,6 +23,7 @@ const coupon = {
   isActive: true,
   appliesToAllClinics: false,
   funding: 'Platform',
+  firstBookingOnly: false,
   clinics: [{ clinicId: 'clinic-1', nameAr: 'عيادة', nameEn: 'Smile Care' }],
   redemptionsCount: 3,
   createdAt: '2026-12-17T00:00:00Z',
@@ -80,5 +82,46 @@ describe('PlatformCouponsPage', () => {
     expect(labels.some((label) => label.toLowerCase().includes('delete'))).toBe(false);
     // The edit form is where it is switched off, and it is on the page.
     expect(labels.some((label) => label.toLowerCase().includes('new coupon'))).toBe(true);
+  });
+  // Item 13: a coupon the platform runs for a patient who has never booked. The flag travels with the coupon, and an
+  // edit that does not touch the box sends what the coupon already had.
+  it('sends the first-booking flag, and only when the box is ticked', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      startEdit(coupon: PlatformCoupon): void;
+      save(): Promise<void>;
+    };
+
+    const saved = async (): Promise<boolean> => {
+      const saving = page.save();
+      await Promise.resolve();
+      // A new coupon is a POST and an edit is a PUT to the coupon's own row.
+      const request = http.expectOne(
+        (r) =>
+          r.url.includes('/console/platform-coupons') && (r.method === 'POST' || r.method === 'PUT'),
+      );
+      const body = request.request.body as { firstBookingOnly: boolean };
+      // A failure keeps the form open, which is all this test needs: the body was already sent.
+      request.flush({ status: 500, code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+      await saving;
+      return body.firstBookingOnly;
+    };
+
+    page.startNew();
+    fixture.detectChanges();
+    expect(await saved()).toBe(false);
+
+    const box = element().querySelector('input[name="firstBookingOnly"]') as HTMLInputElement;
+    expect(box).toBeTruthy();
+    box.click();
+    fixture.detectChanges();
+    expect(await saved()).toBe(true);
+
+    // An edit opens with the coupon's own answer.
+    page.startEdit({ ...coupon, firstBookingOnly: true } as unknown as PlatformCoupon);
+    fixture.detectChanges();
+    expect((element().querySelector('input[name="firstBookingOnly"]') as HTMLInputElement).checked).toBe(true);
+    expect(await saved()).toBe(true);
   });
 });

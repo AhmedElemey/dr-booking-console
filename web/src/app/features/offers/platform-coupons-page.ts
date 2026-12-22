@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -32,6 +33,7 @@ interface CouponDraft {
   appliesToAllClinics: boolean;
   clinicIds: string[];
   funding: 'Clinic' | 'Platform';
+  firstBookingOnly: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ interface CouponDraft {
   imports: [
     FormsModule,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -152,6 +155,12 @@ interface CouponDraft {
             </mat-select>
             <mat-hint>{{ 'platformCoupons.fundingHint' | translate }}</mat-hint>
           </mat-form-field>
+
+          <!-- A coupon the platform can hand to a patient who has never booked: the API refuses it for an account
+               that has booked before, so the supervisor has to say so on purpose. -->
+          <mat-checkbox [(ngModel)]="d.firstBookingOnly" name="firstBookingOnly">
+            {{ 'platformCoupons.firstBookingOnly' | translate }}
+          </mat-checkbox>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'platformCoupons.clinics' | translate }}</mat-label>
@@ -386,6 +395,7 @@ export class PlatformCouponsPage {
       appliesToAllClinics: true,
       clinicIds: [],
       funding: 'Clinic',
+      firstBookingOnly: false,
     });
   }
 
@@ -408,6 +418,7 @@ export class PlatformCouponsPage {
       appliesToAllClinics: coupon.appliesToAllClinics,
       clinicIds: coupon.clinics.map((c) => c.clinicId),
       funding: coupon.funding,
+      firstBookingOnly: coupon.firstBookingOnly ?? false,
     });
   }
 
@@ -446,6 +457,7 @@ export class PlatformCouponsPage {
       appliesToAllClinics: draft.appliesToAllClinics,
       clinicIds: draft.appliesToAllClinics ? [] : draft.clinicIds,
       funding: draft.funding,
+      firstBookingOnly: draft.firstBookingOnly,
     };
 
     this.saving.set(true);
