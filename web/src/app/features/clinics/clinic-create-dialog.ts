@@ -275,7 +275,10 @@ export class ClinicCreateDialog {
       cityId: d.cityId || null,
       city: city?.nameEn ?? '',
       region: governorate?.nameEn ?? null,
-      phone: d.phone.trim(),
+      // The number as the API stores it: the check above already accepts Arabic digits and dots, and the server does
+      // not convert them, so a number typed as «٠٢٢١٢٣٤٥٦٧» or «02.2123.4567» travels as E.164. A number that does
+      // not normalize never reaches here (complete() is false), so the fallback only keeps the old behaviour.
+      phone: normalizeClinicPhone(d.phone) ?? d.phone.trim(),
       // An edit carries the clinic's own zone and place: sending the platform default and two nulls here used to
       // move a clinic out of its own zone and take it off the map, because the form only edits the words.
       timezone: this.clinic?.timezone ?? 'Africa/Cairo',

@@ -217,7 +217,54 @@ describe('ClinicCreateDialog', () => {
     expect(dialog.slugError()).toBeNull();
     expect(dialog.complete()).toBe(true);
   });
+
+  it('sends the number the API stores, not the digits as typed', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = fixture.componentInstance as unknown as { save(): Promise<void> };
+    const http = TestBed.inject(HttpTestingController);
+
+    const type = async (name: string, value: string) => {
+      const input = el.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const choose = (name: string, value: string) => {
+      const select = fixture.debugElement.query(By.css(`mat-select[name="${name}"]`)).componentInstance as {
+        value: string;
+      };
+      select.value = value;
+      fixture.detectChanges();
+    };
+
+    await type('nameAr', 'عيادة');
+    await type('nameEn', 'Clinic');
+    await type('addressAr', 'شارع');
+    await type('addressEn', 'Street');
+    choose('governorateId', 'g1');
+    choose('cityId', 'c1');
+    // Arabic-Indic digits and a dotted landline both pass the form's own check; the API would keep them as typed.
+    await type('phone', '٠٢٢١٢٣٤٥٦٧');
+
+    const saving = dialog.save();
+    await Promise.resolve();
+    const request = http.expectOne((r) => r.url.endsWith('/console/clinics') && r.method === 'POST');
+    expect((request.request.body as { phone: string }).phone).toBe('+20221234567');
+    request.flush({ id: 'clinic-new' });
+    await saving;
+
+    // The same for a number written with dots.
+    await type('phone', '02.2123.4567');
+    const second = dialog.save();
+    await Promise.resolve();
+    const next = http.expectOne((r) => r.url.endsWith('/console/clinics') && r.method === 'POST');
+    expect((next.request.body as { phone: string }).phone).toBe('+20221234567');
+    next.flush({ id: 'clinic-new' });
+    await second;
+  });
 });
+
 
 // QA: both dialog titles rendered with a space before the first letter, because the interpolation sat on its own line
 // inside the heading.
