@@ -87,7 +87,8 @@ describe('ClinicCreateDialog in edit mode', () => {
     await tick();
 
     const put = http.expectOne((r) => r.url.endsWith('/console/clinics/clinic-1') && r.method === 'PUT');
-    expect(put.request.body.phone).toBe('0501234567');
+    // The number travels as the API stores it, not as it was typed: 0501234567 is the landline +20501234567.
+    expect(put.request.body.phone).toBe('+20501234567');
     expect(put.request.body.slug).toBe('smile-care');
     // The words are the only thing this form edits: the clinic keeps its place on the map and its own zone.
     expect(put.request.body.latitude).toBe(30.0444);

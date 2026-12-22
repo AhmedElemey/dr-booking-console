@@ -1,4 +1,4 @@
-import { formatEgyptPhone } from './phone';
+import { formatEgyptPhone, normalizeClinicPhone } from './phone';
 
 describe('formatEgyptPhone', () => {
   it('groups an Egyptian mobile the way the other apps do', () => {
@@ -22,5 +22,23 @@ describe('formatEgyptPhone', () => {
     expect(formatEgyptPhone(null)).toBe('');
     expect(formatEgyptPhone(undefined)).toBe('');
     expect(formatEgyptPhone('   ')).toBe('');
+  });
+});
+
+describe('normalizeClinicPhone', () => {
+  it('takes a mobile or a landline, the two shapes the API accepts for a clinic line', () => {
+    expect(normalizeClinicPhone('01012345678')).toBe('+201012345678');
+    expect(normalizeClinicPhone('+20 101 234 5678')).toBe('+201012345678');
+    expect(normalizeClinicPhone('0221234567')).toBe('+20221234567');
+    expect(normalizeClinicPhone('0020221234567')).toBe('+20221234567');
+    expect(normalizeClinicPhone('0402123456')).toBe('+20402123456');
+    expect(normalizeClinicPhone('٠١٠١٢٣٤٥٦٧٨')).toBe('+201012345678');
+  });
+
+  it('refuses what is not a phone number, so the form can say so before submit', () => {
+    expect(normalizeClinicPhone('123')).toBeNull();
+    expect(normalizeClinicPhone('Smile Care')).toBeNull();
+    expect(normalizeClinicPhone('+966501234567')).toBeNull();
+    expect(normalizeClinicPhone('')).toBeNull();
   });
 });

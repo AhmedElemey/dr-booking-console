@@ -80,4 +80,22 @@ describe('PlacesPage', () => {
     http.expectOne((request) => request.url.includes('/console/places')).flush(places);
     await saving;
   });
+
+  // Item 10: the two edit buttons printed the translation key itself ("common.edit") because the key was missing from
+  // both files, so the supervisor read the key instead of a word.
+  it('labels the governorate and city edit buttons with a word, not the key', async () => {
+    const fixture = TestBed.createComponent(PlacesPage);
+    fixture.detectChanges();
+    http.expectOne((request) => request.url.includes('/console/places')).flush(places);
+    await tick();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).not.toContain('common.edit');
+    const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map((b) =>
+      (b.textContent ?? '').trim(),
+    );
+    // The icon's ligature is part of the button's text, so the label is matched inside it.
+    expect(labels.some((label) => label.includes('Edit'))).toBe(true);
+  });
 });

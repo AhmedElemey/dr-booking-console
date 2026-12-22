@@ -1,12 +1,18 @@
+import { formatDate, registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 
 import { Clinic, ClinicReportRow } from '../../core/api/models';
+import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../core/http/toast.service';
 import { provideTestApi, provideTestTranslations } from '../../../testing/test-providers';
 import { ReportsPage } from './reports-page';
+
+// The console's bootstrap registers the Arabic locale (main.ts); a test that reads a date in Arabic needs it too.
+registerLocaleData(localeAr);
 
 const clinic: Clinic = {
   id: 'clinic-1',
@@ -146,5 +152,19 @@ describe('ReportsPage', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('Hala Samir');
+  });
+
+  // Item 12: the report's own date and the week it covers read in the console's language, like every other date here.
+  it('reads the report date and its week through the console date format', async () => {
+    const languages = TestBed.inject(LanguageService);
+    languages.use('ar');
+    fixture.detectChanges();
+
+    // The week reads as a written date, not the ISO string the API sent.
+    expect(text()).not.toContain('2026-12-19');
+    // Both dates are the console's own format for the language on screen, not the browser's en-US default.
+    expect(text()).toContain(formatDate(report.weekStart, 'mediumDate', 'ar'));
+    expect(text()).toContain(formatDate(report.createdAt, 'short', 'ar'));
+    expect(text()).not.toContain(formatDate(report.createdAt, 'short', 'en-US'));
   });
 });
