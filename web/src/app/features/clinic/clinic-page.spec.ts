@@ -84,6 +84,11 @@ describe('ClinicPage', () => {
 
   afterEach(() => {
     try {
+      // The plan is its own read and its own failure (F12.3): a test about the switches, the team or the trail does not
+      // answer it, so the outstanding call is settled here rather than in every test that opens the page.
+      http
+        .match((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/subscription`))
+        .forEach((request) => request.flush(null));
       http.verify();
     } finally {
       TestBed.resetTestingModule();

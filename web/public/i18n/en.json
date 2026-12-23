@@ -630,5 +630,43 @@
     "approvedSaved": "Approved: the badge shows on the site and in the app.",
     "rejectedSaved": "Refused: the doctor sees your reason and can send his papers again.",
     "rejectReasonRequired": "Write the reason before refusing."
+  },
+  "subscription": {
+    "title": "Subscription",
+    "dueTitle": "Overdue renewals",
+    "dueHint": "The plans whose renewal day has arrived. Nothing is suspended: the clinic keeps working until you decide.",
+    "none": "This clinic is on no plan yet. Set one below: nothing is created for you.",
+    "plan": "Plan",
+    "amount": "Amount (EGP)",
+    "periodLabel": "Billed",
+    "period": {
+      "Monthly": "Monthly",
+      "Yearly": "Yearly"
+    },
+    "renewsOn": "Renews on",
+    "due": "Due",
+    "cancelled": "Cancelled",
+    "cancelPlan": "Cancel the plan",
+    "reopen": "Put the plan back",
+    "payments": "Payments",
+    "paymentHint": "Recording a payment moves the renewal one period forward from the day it was already due.",
+    "paymentAmount": "Amount paid",
+    "paidOn": "Paid on",
+    "method": "Method",
+    "methods": {
+      "Cash": "Cash",
+      "Transfer": "Transfer",
+      "InstaPay": "InstaPay",
+      "Wallet": "Wallet"
+    },
+    "reference": "Reference",
+    "recordedBy": "Recorded by",
+    "noPayments": "No payment recorded yet.",
+    "recordPayment": "Record the payment",
+    "saved": "The plan is saved.",
+    "reopened": "The plan is back.",
+    "planRequired": "A plan needs a name.",
+    "amountRequired": "A payment needs an amount.",
+    "paymentRecorded": "The payment is recorded."
   }
 }

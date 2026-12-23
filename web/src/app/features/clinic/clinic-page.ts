@@ -18,9 +18,11 @@ import {
   Clinic,
   ClinicFeatures,
   ClinicMember,
+  ClinicSubscription,
   FeatureDefinition,
   FeatureValue,
   Specialty,
+  SubscriptionPayment,
 } from '../../core/api/models';
 import { errorCode } from '../../core/http/error-codes';
 import { ToastService } from '../../core/http/toast.service';
@@ -239,6 +241,114 @@ import { localized } from '../../core/i18n/localized';
     </section>
 
     <section class="clinic-card stack">
+      <h2>{{ 'subscription.title' | translate }}</h2>
+      @if (subscription(); as sub) {
+        <p class="muted">
+          <strong>{{ sub.planName }}</strong> · {{ money(sub.amountEgp) }} {{ 'common.egp' | translate }} ·
+          {{ 'subscription.period.' + sub.period | translate }} ·
+          {{ 'subscription.renewsOn' | translate }} {{ sub.renewsOn }}
+          @if (sub.due) {
+            <span class="status-chip off">{{ 'subscription.due' | translate }}</span>
+          }
+          @if (sub.status === 'Cancelled') {
+            <span class="status-chip off">{{ 'subscription.cancelled' | translate }}</span>
+          }
+        </p>
+      } @else {
+        <p class="muted">{{ 'subscription.none' | translate }}</p>
+      }
+
+      <div class="subscription-form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'subscription.plan' | translate }}</mat-label>
+          <input matInput [ngModel]="planName()" (ngModelChange)="planName.set($event)" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'subscription.amount' | translate }}</mat-label>
+          <input matInput type="number" [ngModel]="amountEgp()" (ngModelChange)="amountEgp.set($event)" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'subscription.periodLabel' | translate }}</mat-label>
+          <mat-select [value]="period()" (selectionChange)="period.set($event.value)">
+            <mat-option value="Monthly">{{ 'subscription.period.Monthly' | translate }}</mat-option>
+            <mat-option value="Yearly">{{ 'subscription.period.Yearly' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'subscription.renewsOn' | translate }}</mat-label>
+          <input matInput type="date" [ngModel]="renewsOn()" (ngModelChange)="renewsOn.set($event)" />
+        </mat-form-field>
+        <button mat-flat-button type="button" [disabled]="savingSubscription()" (click)="saveSubscription()">
+          {{ 'common.save' | translate }}
+        </button>
+        @if (subscription()) {
+          <button mat-button type="button" [disabled]="savingSubscription()" (click)="toggleCancelled()">
+            {{
+              (subscription()!.status === 'Cancelled' ? 'subscription.reopen' : 'subscription.cancelPlan')
+                | translate
+            }}
+          </button>
+        }
+      </div>
+
+      @if (subscription()) {
+        <h3>{{ 'subscription.payments' | translate }}</h3>
+        <p class="muted">{{ 'subscription.paymentHint' | translate }}</p>
+        <div class="subscription-form">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'subscription.paymentAmount' | translate }}</mat-label>
+            <input matInput type="number" [ngModel]="paymentAmount()" (ngModelChange)="paymentAmount.set($event)" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'subscription.paidOn' | translate }}</mat-label>
+            <input matInput type="date" [ngModel]="paidOn()" (ngModelChange)="paidOn.set($event)" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'subscription.method' | translate }}</mat-label>
+            <mat-select [value]="method()" (selectionChange)="method.set($event.value)">
+              @for (m of methods; track m) {
+                <mat-option [value]="m">{{ 'subscription.methods.' + m | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'subscription.reference' | translate }}</mat-label>
+            <input matInput [ngModel]="reference()" (ngModelChange)="reference.set($event)" />
+          </mat-form-field>
+          <button mat-flat-button type="button" [disabled]="savingPayment()" (click)="recordPayment()">
+            {{ 'subscription.recordPayment' | translate }}
+          </button>
+        </div>
+        @if (payments().length === 0) {
+          <p class="muted">{{ 'subscription.noPayments' | translate }}</p>
+        } @else {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'subscription.paidOn' | translate }}</th>
+                <th scope="col">{{ 'subscription.paymentAmount' | translate }}</th>
+                <th scope="col">{{ 'subscription.method' | translate }}</th>
+                <th scope="col">{{ 'subscription.reference' | translate }}</th>
+                <th scope="col">{{ 'subscription.recordedBy' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of payments(); track payment.id) {
+                <tr>
+                  <td>{{ payment.paidOn }}</td>
+                  <td>{{ money(payment.amountEgp) }} {{ 'common.egp' | translate }}</td>
+                  <td>{{ 'subscription.methods.' + payment.method | translate }}</td>
+                  <td>{{ payment.reference || '-' }}</td>
+                  <td>{{ payment.recordedBy }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+
+    <section class="clinic-card stack">
       <h2>
         {{ 'clinic.audit' | translate }}
         @if (clinic(); as row) {
@@ -297,6 +407,22 @@ export class ClinicPage {
   protected readonly audit = signal<AuditEntry[]>([]);
   protected readonly auditTotal = signal(0);
   protected readonly auditPage = signal(1);
+
+  // The platform's billing record for this clinic (F12.3, Dec 22, 2026). Nothing here suspends a clinic: a lapsed plan is
+  // the badge and the due list, and the clinic keeps working.
+  protected readonly subscription = signal<ClinicSubscription | null>(null);
+  protected readonly payments = signal<SubscriptionPayment[]>([]);
+  protected readonly planName = signal('');
+  protected readonly amountEgp = signal<number | null>(null);
+  protected readonly period = signal<'Monthly' | 'Yearly'>('Monthly');
+  protected readonly renewsOn = signal('');
+  protected readonly savingSubscription = signal(false);
+  protected readonly paymentAmount = signal<number | null>(null);
+  protected readonly paidOn = signal('');
+  protected readonly method = signal<'Cash' | 'Transfer' | 'InstaPay' | 'Wallet'>('Cash');
+  protected readonly reference = signal('');
+  protected readonly savingPayment = signal(false);
+  protected readonly methods = ['Cash', 'Transfer', 'InstaPay', 'Wallet'] as const;
   /** The trail's page size: the paginator offers 50 and 100, so the choice is a value, not a constant. */
   protected readonly auditPageSize = signal(50);
   protected readonly loading = signal(true);
@@ -602,6 +728,11 @@ export class ClinicPage {
       this.loading.set(false);
     }
 
+    // The plan is the platform's billing record, not the clinic's settings: it is read on its own, so a slow or failed
+    // answer there never holds up the switches, the team or the trail. It reports through the same closure, so a
+    // backend that is down still gets one sentence and not two.
+    void this.loadSubscription(id, report);
+
     // The team, the audit trail and the clinic's own row are secondary: one failing must not blank the switches.
     const [audit, clinic, team] = await Promise.allSettled([
       firstValueFrom(this.api.audit(id, 1)),
@@ -632,6 +763,118 @@ export class ClinicPage {
       // A clinic that does not exist is said by the block above; anything else is said here, once for the page.
       report(team.reason);
     }
+  }
+
+  /** The clinic's plan, read on its own. A clinic that does not exist is said by the block that already says it. */
+  private async loadSubscription(id: string, report: (error: unknown) => void): Promise<void> {
+    try {
+      this.applySubscription(await firstValueFrom(this.api.subscription(id)));
+    } catch (error) {
+      if (errorCode(error) !== 'NOT_FOUND') {
+        report(error);
+      }
+    }
+  }
+
+  /** The plan as the console last read it, with the form filled from it so a save sends only what changed. */
+  private applySubscription(sub: ClinicSubscription | null): void {
+    this.subscription.set(sub);
+    if (sub) {
+      this.planName.set(sub.planName);
+      this.amountEgp.set(sub.amountEgp);
+      this.period.set(sub.period);
+      this.renewsOn.set(sub.renewsOn);
+      void this.loadPayments(sub.clinicId);
+    }
+  }
+
+  private async loadPayments(clinicId: string): Promise<void> {
+    try {
+      this.payments.set(await firstValueFrom(this.api.subscriptionPayments(clinicId)));
+    } catch {
+      // The history is secondary: a failed read leaves the table empty rather than blanking the plan.
+      this.payments.set([]);
+    }
+  }
+
+  /** Saves the plan, the amount, the period and the renewal date. Nothing here changes the clinic's status. */
+  protected async saveSubscription(): Promise<void> {
+    if (this.savingSubscription()) return;
+    const planName = this.planName().trim();
+    if (!planName) {
+      this.toast.error('subscription.planRequired');
+      return;
+    }
+
+    this.savingSubscription.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.api.setSubscription(this.id(), {
+          planName,
+          amountEgp: this.amountEgp(),
+          period: this.period(),
+          renewsOn: this.renewsOn() || null,
+        }),
+      );
+      this.applySubscription(updated);
+      this.toast.success('subscription.saved');
+    } catch (error) {
+      this.toast.error(error);
+    } finally {
+      this.savingSubscription.set(false);
+    }
+  }
+
+  /** Cancels the plan, or puts it back. A cancelled plan is not due and takes no payment; the clinic is untouched. */
+  protected async toggleCancelled(): Promise<void> {
+    const sub = this.subscription();
+    if (!sub || this.savingSubscription()) return;
+    this.savingSubscription.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.api.setSubscription(this.id(), { cancelled: sub.status !== 'Cancelled' }),
+      );
+      this.applySubscription(updated);
+      this.toast.success(updated.status === 'Cancelled' ? 'subscription.cancelled' : 'subscription.reopened');
+    } catch (error) {
+      this.toast.error(error);
+    } finally {
+      this.savingSubscription.set(false);
+    }
+  }
+
+  /** Records money taken for the plan. The API moves the renewal one period forward from the day already due. */
+  protected async recordPayment(): Promise<void> {
+    const amount = this.paymentAmount();
+    if (this.savingPayment() || !amount || amount <= 0) {
+      this.toast.error('subscription.amountRequired');
+      return;
+    }
+
+    this.savingPayment.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.api.recordSubscriptionPayment(this.id(), {
+          amountEgp: amount,
+          paidOn: this.paidOn() || null,
+          method: this.method(),
+          reference: this.reference().trim() || null,
+        }),
+      );
+      this.applySubscription(updated);
+      this.paymentAmount.set(null);
+      this.reference.set('');
+      this.toast.success('subscription.paymentRecorded');
+    } catch (error) {
+      this.toast.error(error);
+    } finally {
+      this.savingPayment.set(false);
+    }
+  }
+
+  /** Two decimals, the way every money figure on this console is printed. */
+  protected money(value: number): string {
+    return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
   }
 }
 

@@ -478,3 +478,58 @@ export interface DoctorVerification {
 export interface DoctorVerificationPage extends Page<DoctorVerification> {
   pendingCount: number;
 }
+
+/** A clinic's subscription: the platform's own billing record (F12.3, Dec 22, 2026). `due` is a reading of the renewal
+ * date in the clinic's timezone; `dueFlaggedOn` is the renewal day the daily check marked, or null. */
+export interface ClinicSubscription {
+  id: string;
+  clinicId: string;
+  clinicNameAr: string;
+  clinicNameEn: string;
+  planName: string;
+  amountEgp: number;
+  period: 'Monthly' | 'Yearly';
+  startsOn: string;
+  renewsOn: string;
+  status: 'Active' | 'Cancelled';
+  note: string | null;
+  due: boolean;
+  dueFlaggedOn: string | null;
+  paymentsCount: number;
+  paidEgp: number;
+  updatedAt: string;
+}
+
+/** What the console sends to set a clinic's plan. A missing field keeps what the row already has. */
+export interface ClinicSubscriptionInput {
+  planName?: string | null;
+  amountEgp?: number | null;
+  period?: string | null;
+  startsOn?: string | null;
+  renewsOn?: string | null;
+  note?: string | null;
+  cancelled?: boolean | null;
+}
+
+/** Money the platform took for a subscription, with who recorded it. */
+export interface SubscriptionPayment {
+  id: string;
+  subscriptionId: string;
+  amountEgp: number;
+  paidOn: string;
+  method: 'Cash' | 'Transfer' | 'InstaPay' | 'Wallet';
+  reference: string | null;
+  note: string | null;
+  recordedByUserId: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+/** A payment as the console records it: the amount and the day, the way it came in, and an optional reference. */
+export interface SubscriptionPaymentInput {
+  amountEgp: number;
+  paidOn?: string | null;
+  method?: string | null;
+  reference?: string | null;
+  note?: string | null;
+}

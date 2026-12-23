@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ConsoleApi } from '../../core/api/console.api';
-import { Clinic } from '../../core/api/models';
+import { Clinic, ClinicSubscription } from '../../core/api/models';
 import { ToastService } from '../../core/http/toast.service';
 import { ConfirmData, ConfirmDialog } from '../../shared/confirm-dialog';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -45,6 +45,23 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
         <mat-icon>add</mat-icon>{{ 'clinics.new' | translate }}
       </button>
     </div>
+
+    @if (due().length > 0) {
+      <section class="due-card">
+        <h2>{{ 'subscription.dueTitle' | translate }}</h2>
+        <p class="muted">{{ 'subscription.dueHint' | translate }}</p>
+        <ul class="due-list">
+          @for (row of due(); track row.id) {
+            <li>
+              <a [routerLink]="['/clinics', row.clinicId]">{{ dueName(row) }}</a>
+              <span class="muted">{{ row.planName }}</span>
+              <span class="ltr-text">{{ money(row.amountEgp) }} {{ 'common.egp' | translate }}</span>
+              <span class="muted">{{ 'subscription.renewsOn' | translate }} {{ row.renewsOn }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
 
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
@@ -191,8 +208,30 @@ export class ClinicsList implements OnDestroy {
   private searchTimer?: ReturnType<typeof setTimeout>;
   private loadSequence = 0;
 
+  /** What the platform is owed now: the active plans whose renewal day has arrived (F12.3, Dec 22, 2026). */
+  protected readonly due = signal<ClinicSubscription[]>([]);
+
   constructor() {
     void this.load();
+    void this.loadDue();
+  }
+
+  /**
+   * The renewals due, read once beside the list. It is its own call and its own failure: a platform with no plan set up
+   * answers an empty list, and a failed read leaves the section out rather than blanking the clinics.
+   */
+  private async loadDue(): Promise<void> {
+    try {
+      const page = await firstValueFrom(this.api.subscriptionsDue());
+      this.due.set(page.items);
+    } catch {
+      this.due.set([]);
+    }
+  }
+
+  /** Two decimals, the way every money figure on this console is printed. */
+  protected money(value: number): string {
+    return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
   }
 
   ngOnDestroy(): void {
@@ -201,6 +240,11 @@ export class ClinicsList implements OnDestroy {
 
   protected name(clinic: Clinic): string {
     return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
+  }
+
+  /** The clinic's name in the language the console is in, for a due row that carries both. */
+  protected dueName(row: ClinicSubscription): string {
+    return localized(this.languages.language(), row.clinicNameAr, row.clinicNameEn);
   }
 
   /** The wizard that used to create clinics is gone, so this is the form that replaces it. */
