@@ -66,7 +66,7 @@ describe('StatsPage', () => {
       noShowRate: 0,
       activeClinics: 0,
       newPatients: 0,
-      publishedDoctors: 3,
+      publishedDoctors: 0,
     },
     clinics: [],
   };
