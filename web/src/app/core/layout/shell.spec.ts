@@ -44,4 +44,18 @@ describe('Shell', () => {
     // The brand's second line goes, so the name fits beside the logo.
     expect(css).toContain('display: none');
   });
+
+  // B21: the stats item in the menu showed the raw key `shell.stats` because the key was missing from both files.
+  it('shows the menu labels translated, never a raw key', async () => {
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const labels = Array.from(el.querySelectorAll('.shell-nav-label')).map((label) =>
+      label.textContent?.trim(),
+    );
+    expect(labels).toContain('Stats');
+    for (const label of labels) expect(label).not.toContain('shell.');
+  });
 });

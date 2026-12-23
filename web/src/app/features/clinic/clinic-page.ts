@@ -37,6 +37,17 @@ import { localized } from '../../core/i18n/localized';
  * There is no deposit field: the deposit is locked by the owner's decision and the backend stores null for it, so
  * offering a box that writes nothing would be a lie.
  */
+/**
+ * A switch can be on and still reach nothing (B19): patient import and prescription templates both write into the
+ * patient record, and a treatment plan discount is a percentage off a dental plan. The API's catalog carries the names,
+ * not the dependency, so the dependency lives here and the row says which parent is off.
+ */
+const NEEDS: Readonly<Record<string, readonly string[]>> = {
+  patientImport: ['patientRecords'],
+  prescriptionTemplates: ['patientRecords'],
+  treatmentPlanDiscount: ['dentalPlans'],
+};
+
 @Component({
   selector: 'app-clinic-page',
   imports: [
@@ -98,6 +109,9 @@ import { localized } from '../../core/i18n/localized';
                       </small>
                       @if (value.platform) {
                         <small class="muted">{{ 'clinic.platformHint' | translate }}</small>
+                      }
+                      @if (needsNote(feature); as needs) {
+                        <small class="muted needs">{{ 'clinic.needs' | translate: { features: needs } }}</small>
                       }
                     } @else {
                       <small class="status-chip unknown-chip">{{
@@ -475,6 +489,17 @@ export class ClinicPage {
 
   protected featureDescription(feature: FeatureDefinition): string {
     return localized(this.languages.language(), feature.descriptionAr, feature.descriptionEn);
+  }
+
+  /**
+   * The parent switches this row needs and that are off for this clinic, named as the catalog names them. Empty when
+   * the row needs nothing, when its parents are on, or when the answer does not carry a parent at all: an unknown
+   * switch is not an off one, and saying "needs" about it would be a guess.
+   */
+  protected needsNote(feature: FeatureDefinition): string {
+    const parents = NEEDS[feature.key] ?? [];
+    const off = parents.filter((key) => this.valueOf(key)?.effective === false);
+    return off.map((key) => this.keyName(key)).join(', ');
   }
 
   /**
