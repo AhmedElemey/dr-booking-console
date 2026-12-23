@@ -665,8 +665,8 @@
     "recordPayment": "سجّل الدفعة",
     "saved": "الباقة اتحفظت.",
     "reopened": "الباقة رجعت.",
-    "planRequired": "الباقة محتاجة اسم.",
-    "amountRequired": "الدفعة محتاجة مبلغ.",
+    "planRequired": "اسم الباقة مطلوب.",
+    "amountRequired": "مبلغ الدفعة مطلوب.",
     "paymentRecorded": "الدفعة اتسجلت."
   }
 }
