@@ -14,6 +14,8 @@ import {
   ClinicReportFilters,
   ClinicReportRow,
   ClinicReportState,
+  ClinicSubscription,
+  ClinicSubscriptionInput,
   ClinicMember,
   ClinicReference,
   ConsoleChallenge,
@@ -43,6 +45,8 @@ import {
   CityDraft,
   RecoveryCodes,
   SecretRequest,
+  SubscriptionPayment,
+  SubscriptionPaymentInput,
   Specialty,
   TeamMember,
   TeamMemberDraft,
@@ -162,6 +166,32 @@ export class ConsoleApi {
 
   updateFeatures(id: string, update: FeatureUpdate): Observable<ClinicFeatures> {
     return this.http.put<ClinicFeatures>(apiUrl(`/console/clinics/${id}/features`), update);
+  }
+
+  /** A clinic's plan and renewal, or null when the platform has not put it on one yet (F12.3). */
+  subscription(id: string): Observable<ClinicSubscription | null> {
+    return this.http.get<ClinicSubscription | null>(apiUrl(`/console/clinics/${id}/subscription`), { context: QUIET });
+  }
+
+  /** Sets the plan, the amount, the period, the renewal date, the note, or cancels the plan. */
+  setSubscription(id: string, body: ClinicSubscriptionInput): Observable<ClinicSubscription> {
+    return this.http.put<ClinicSubscription>(apiUrl(`/console/clinics/${id}/subscription`), body);
+  }
+
+  /** The payments recorded against a clinic's subscription, newest first. */
+  subscriptionPayments(id: string): Observable<SubscriptionPayment[]> {
+    return this.http.get<SubscriptionPayment[]>(apiUrl(`/console/clinics/${id}/subscription/payments`), { context: QUIET });
+  }
+
+  /** Records money taken for the plan. The API moves the renewal one period forward from the day already due. */
+  recordSubscriptionPayment(id: string, body: SubscriptionPaymentInput): Observable<ClinicSubscription> {
+    return this.http.post<ClinicSubscription>(apiUrl(`/console/clinics/${id}/subscription/payments`), body);
+  }
+
+  /** What the platform is owed now: active plans whose renewal day has arrived, oldest first. */
+  subscriptionsDue(page = 1, pageSize = 50): Observable<Page<ClinicSubscription>> {
+    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    return this.http.get<Page<ClinicSubscription>>(apiUrl('/console/subscriptions/due'), { params });
   }
 
   /**
