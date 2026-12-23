@@ -98,7 +98,10 @@ describe('ClinicPage subscription', () => {
   });
 
   /** Opens the page for CLINIC_ID and answers the reads it makes, including the plan and its payments. */
-  async function open(sub: unknown | null, payments: unknown[] = []): Promise<HTMLElement> {
+  async function open(
+    sub: Record<string, unknown> | null,
+    payments: Record<string, unknown>[] = [],
+  ): Promise<HTMLElement> {
     fixture.componentRef.setInput('id', CLINIC_ID);
     fixture.detectChanges();
     await tick();
