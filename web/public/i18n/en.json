@@ -633,6 +633,8 @@
   },
   "subscription": {
     "title": "Subscription",
+    "dueTitle": "Overdue renewals",
+    "dueHint": "The plans whose renewal day has arrived. Nothing is suspended: the clinic keeps working until you decide.",
     "none": "This clinic is on no plan yet. Set one below: nothing is created for you.",
     "plan": "Plan",
     "amount": "Amount (EGP)",
