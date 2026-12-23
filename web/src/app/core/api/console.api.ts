@@ -38,6 +38,7 @@ import {
   PlatformCoupon,
   PlatformCouponInput,
   PlatformSettlement,
+  PlatformStats,
   Places,
   PlaceCity,
   PlaceGovernorate,
@@ -353,6 +354,12 @@ export class ConsoleApi {
     if (filters.from) params = params.set('from', filters.from);
     if (filters.to) params = params.set('to', filters.to);
     return this.http.get<Page<ClinicReportRow>>(apiUrl('/console/reports'), { params, context: QUIET });
+  }
+
+  /** The platform's own numbers for a range of Cairo days (F11.1). A failure is the interceptor's to say. */
+  stats(from: string, to: string): Observable<PlatformStats> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<PlatformStats>(apiUrl('/console/stats'), { params });
   }
 
   /** The counts behind the page's "new" counter. */

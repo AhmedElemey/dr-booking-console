@@ -533,3 +533,42 @@ export interface SubscriptionPaymentInput {
   reference?: string | null;
   note?: string | null;
 }
+
+/** The platform's totals over a range of Cairo days. Counts only: no patient is named anywhere in them. */
+export interface PlatformStatsTotals {
+  bookingsCreated: number;
+  completed: number;
+  cancelledByPatient: number;
+  cancelledByClinic: number;
+  noShow: number;
+  /** No-shows over the visits that were decided (completed + no-show), 0 when there were none. */
+  noShowRate: number;
+  /** Clinics that had at least one booking created in the range, not the number of active clinics. */
+  clinicsWithBookings: number;
+  newPatients: number;
+  /** Published doctors right now: a current count, not bound by the range. */
+  publishedDoctorsNow: number;
+}
+
+/** One clinic's row under the totals: its name and the same counts, still nothing about a patient. */
+export interface ClinicStatsRow {
+  clinicId: string;
+  nameAr: string;
+  nameEn: string;
+  bookingsCreated: number;
+  completed: number;
+  cancelledByPatient: number;
+  cancelledByClinic: number;
+  noShow: number;
+  noShowRate: number;
+}
+
+/** What `GET /api/v1/console/stats` answers (F11.1): the platform's numbers for the console's own screen. */
+export interface PlatformStats {
+  /** First Cairo day of the range, `yyyy-MM-dd`. */
+  from: string;
+  /** Last Cairo day of the range, inclusive. */
+  to: string;
+  totals: PlatformStatsTotals;
+  clinics: ClinicStatsRow[];
+}
