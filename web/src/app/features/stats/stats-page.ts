@@ -80,16 +80,16 @@ import { localized } from '../../core/i18n/localized';
           <strong class="figure-value">{{ percent(figures.totals.noShowRate) }}</strong>
         </article>
         <article class="figure">
-          <span class="figure-label">{{ 'stats.activeClinics' | translate }}</span>
-          <strong class="figure-value">{{ figures.totals.activeClinics }}</strong>
+          <span class="figure-label">{{ 'stats.clinicsWithBookings' | translate }}</span>
+          <strong class="figure-value">{{ figures.totals.clinicsWithBookings }}</strong>
         </article>
         <article class="figure">
           <span class="figure-label">{{ 'stats.newPatients' | translate }}</span>
           <strong class="figure-value">{{ figures.totals.newPatients }}</strong>
         </article>
         <article class="figure">
-          <span class="figure-label">{{ 'stats.publishedDoctors' | translate }}</span>
-          <strong class="figure-value">{{ figures.totals.publishedDoctors }}</strong>
+          <span class="figure-label">{{ 'stats.publishedDoctorsNow' | translate }}</span>
+          <strong class="figure-value">{{ figures.totals.publishedDoctorsNow }}</strong>
         </article>
       </section>
 

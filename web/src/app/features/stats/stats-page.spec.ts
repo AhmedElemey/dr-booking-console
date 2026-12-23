@@ -24,9 +24,9 @@ describe('StatsPage', () => {
       cancelledByClinic: 1,
       noShow: 2,
       noShowRate: 0.2222,
-      activeClinics: 2,
+      clinicsWithBookings: 2,
       newPatients: 5,
-      publishedDoctors: 9,
+      publishedDoctorsNow: 9,
     },
     clinics: [
       {
@@ -64,9 +64,9 @@ describe('StatsPage', () => {
       cancelledByClinic: 0,
       noShow: 0,
       noShowRate: 0,
-      activeClinics: 0,
+      clinicsWithBookings: 0,
       newPatients: 0,
-      publishedDoctors: 0,
+      publishedDoctorsNow: 0,
     },
     clinics: [],
   };
