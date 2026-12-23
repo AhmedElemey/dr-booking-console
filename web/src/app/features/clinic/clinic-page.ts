@@ -765,37 +765,6 @@ export class ClinicPage {
       report(team.reason);
     }
   }
-}
-
-/** A clinic id is a GUID: anything else is a link that cannot name a clinic. */
-function isClinicId(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-}
-
-// No value at all means the clinic had no override and the platform default answered.
-function valueWord(value: boolean | null | undefined): string {
-  if (value === null || value === undefined) return 'clinic.defaultValue';
-  return value ? 'clinic.on' : 'clinic.off';
-}
-
-function emptyMember(): {
-  phone: string;
-  fullName: string;
-  role: 'ClinicStaff' | 'Doctor';
-  nameAr: string;
-  nameEn: string;
-  specialtyId: string | null;
-  isAdmin: boolean;
-} {
-  return {
-    phone: '',
-    fullName: '',
-    role: 'ClinicStaff',
-    nameAr: '',
-    nameEn: '',
-    specialtyId: null,
-    isAdmin: false,
-  };
 
   /** The plan as the console last read it, with the form filled from it so a save sends only what changed. */
   private applySubscription(sub: ClinicSubscription | null): void {
@@ -897,4 +866,35 @@ function emptyMember(): {
   protected money(value: number): string {
     return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
   }
+}
+
+/** A clinic id is a GUID: anything else is a link that cannot name a clinic. */
+function isClinicId(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
+// No value at all means the clinic had no override and the platform default answered.
+function valueWord(value: boolean | null | undefined): string {
+  if (value === null || value === undefined) return 'clinic.defaultValue';
+  return value ? 'clinic.on' : 'clinic.off';
+}
+
+function emptyMember(): {
+  phone: string;
+  fullName: string;
+  role: 'ClinicStaff' | 'Doctor';
+  nameAr: string;
+  nameEn: string;
+  specialtyId: string | null;
+  isAdmin: boolean;
+} {
+  return {
+    phone: '',
+    fullName: '',
+    role: 'ClinicStaff',
+    nameAr: '',
+    nameEn: '',
+    specialtyId: null,
+    isAdmin: false,
+  };
 }
