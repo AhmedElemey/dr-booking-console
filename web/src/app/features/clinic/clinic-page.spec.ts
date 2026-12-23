@@ -100,13 +100,14 @@ describe('ClinicPage', () => {
     auditItems: unknown[] = [],
     members: unknown[] = [],
     featureValues: object = features,
+    catalogEntries: unknown[] = catalog,
   ): Promise<HTMLElement> {
     fixture.componentRef.setInput('id', CLINIC_ID);
     fixture.detectChanges();
     await tick();
 
     // The catalog and this clinic's switches are asked for with the id from the URL. That is the bug this guards.
-    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalog);
+    http.expectOne((r) => r.url.endsWith('/console/feature-catalog')).flush(catalogEntries);
     http
       .expectOne((r) => r.url.endsWith(`/console/clinics/${CLINIC_ID}/features`))
       .flush(featureValues);
@@ -934,5 +935,87 @@ describe('ClinicPage', () => {
       form.member.specialtyId = 'sp-1';
       expect(form.memberComplete()).toBe(true);
     });
+  });
+
+  // B19: patient import and prescription templates both write into the patient record, so with the record off the
+  // switch can be on and reach nothing. The row now says which parent it needs.
+  it('says which parent switch a row needs when that parent is off', async () => {
+    const withParent = [
+      ...catalog,
+      {
+        key: 'patientRecords',
+        nameAr: 'ملفات المرضى',
+        nameEn: 'Patient records',
+        descriptionAr: 'سجل طبي لكل مريض',
+        descriptionEn: 'A medical record for every patient',
+        group: 'Records',
+        available: true,
+        defaultEnabled: false,
+        setupNoteAr: null,
+        setupNoteEn: null,
+      },
+      {
+        key: 'patientImport',
+        nameAr: 'قائمة مرضى العيادة',
+        nameEn: 'Clinic patient list',
+        descriptionAr: 'قائمة المرضى',
+        descriptionEn: 'The clinic patient list',
+        group: 'Records',
+        available: true,
+        defaultEnabled: false,
+        setupNoteAr: null,
+        setupNoteEn: null,
+      },
+    ];
+    const values = {
+      clinicId: CLINIC_ID,
+      depositAmountEgp: null,
+      features: {
+        ...features.features,
+        patientRecords: { effective: false, hasOverride: false, platform: false },
+        patientImport: { effective: true, hasOverride: true, platform: false },
+      },
+    };
+
+    const el = await open([], [], values, withParent);
+
+    const rows = Array.from(el.querySelectorAll('.feature-row'));
+    const importRow = rows.find((row) => row.textContent?.includes('Clinic patient list'));
+    expect(importRow?.querySelector('.needs')?.textContent?.trim()).toBe('Needs: Patient records');
+    // A row whose parent is on says nothing about needing anything.
+    const reportsRow = rows.find((row) => row.textContent?.includes('Reports'));
+    expect(reportsRow?.querySelector('.needs')).toBeNull();
+  });
+
+  it('does not claim a need when the answer does not carry the parent switch', async () => {
+    const withParent = [
+      ...catalog,
+      {
+        key: 'patientImport',
+        nameAr: 'قائمة مرضى العيادة',
+        nameEn: 'Clinic patient list',
+        descriptionAr: 'قائمة المرضى',
+        descriptionEn: 'The clinic patient list',
+        group: 'Records',
+        available: true,
+        defaultEnabled: false,
+        setupNoteAr: null,
+        setupNoteEn: null,
+      },
+    ];
+    const values = {
+      clinicId: CLINIC_ID,
+      depositAmountEgp: null,
+      features: {
+        ...features.features,
+        patientImport: { effective: true, hasOverride: true, platform: false },
+      },
+    };
+
+    const el = await open([], [], values, withParent);
+
+    const rows = Array.from(el.querySelectorAll('.feature-row'));
+    const importRow = rows.find((row) => row.textContent?.includes('Clinic patient list'));
+    expect(importRow?.querySelector('.needs')).toBeNull();
   });
 });

@@ -23,7 +23,8 @@
     "platformCoupons": "Platform coupons",
     "places": "Places",
     "reports": "Patient reports",
-    "verifications": "Verification"
+    "verifications": "Verification",
+    "stats": "Stats"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -240,7 +241,7 @@
     "useDefault": "Use default",
     "overridden": "set for this clinic",
     "defaultValue": "Default",
-    "switchesHint": "Every feature is on unless this clinic overrides it. Turn one on or off to change it for this clinic only.",
+    "switchesHint": "Some features are on by default and some are off. Turn one on or off to change it for this clinic only.",
     "deposit": "Booking deposit",
     "depositAmount": "Deposit (EGP)",
     "audit": "Audit trail",
@@ -267,7 +268,8 @@
     "membersEmpty": "No one is on this clinic's team yet.",
     "memberAdminChanged": "Clinic admin updated.",
     "unknown": "Unknown",
-    "unknownHint": "The clinic's response did not include this key."
+    "unknownHint": "The clinic's response did not include this key.",
+    "needs": "Needs: {{features}}"
   },
   "tabs": {
     "features": "Features",
