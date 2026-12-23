@@ -728,12 +728,16 @@ export class ClinicPage {
       this.loading.set(false);
     }
 
+    // The plan is the platform's billing record, not the clinic's settings: it is read on its own, so a slow or failed
+    // answer there never holds up the switches, the team or the trail. It reports through the same closure, so a
+    // backend that is down still gets one sentence and not two.
+    void this.loadSubscription(id, report);
+
     // The team, the audit trail and the clinic's own row are secondary: one failing must not blank the switches.
-    const [audit, clinic, team, subscription] = await Promise.allSettled([
+    const [audit, clinic, team] = await Promise.allSettled([
       firstValueFrom(this.api.audit(id, 1)),
       firstValueFrom(this.api.clinic(id)),
       firstValueFrom(this.api.clinicMembers(id, this.memberPage(), this.memberPageSize())),
-      firstValueFrom(this.api.subscription(id)),
     ]);
     if (audit.status === 'fulfilled') {
       this.audit.set(audit.value.items);
@@ -742,11 +746,6 @@ export class ClinicPage {
       // These reads opt out of the global toast (QA C-22), so the page is what reports them: once, and never for a
       // clinic that does not exist, which the block below already says.
       report(audit.reason);
-    }
-    if (subscription.status === 'fulfilled') {
-      this.applySubscription(subscription.value);
-    } else if (errorCode(subscription.reason) !== 'NOT_FOUND') {
-      report(subscription.reason);
     }
     if (clinic.status === 'fulfilled') {
       this.clinic.set(clinic.value);
@@ -763,6 +762,17 @@ export class ClinicPage {
     } else if (errorCode(team.reason) !== 'NOT_FOUND') {
       // A clinic that does not exist is said by the block above; anything else is said here, once for the page.
       report(team.reason);
+    }
+  }
+
+  /** The clinic's plan, read on its own. A clinic that does not exist is said by the block that already says it. */
+  private async loadSubscription(id: string, report: (error: unknown) => void): Promise<void> {
+    try {
+      this.applySubscription(await firstValueFrom(this.api.subscription(id)));
+    } catch (error) {
+      if (errorCode(error) !== 'NOT_FOUND') {
+        report(error);
+      }
     }
   }
 
