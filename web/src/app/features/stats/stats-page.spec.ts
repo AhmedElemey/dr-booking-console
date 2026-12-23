@@ -133,8 +133,12 @@ describe('StatsPage', () => {
     await tick();
     fixture.detectChanges();
 
+    // Nothing of the old answer is left: no clinic row, and no figure at all. The empty state belongs to an answer,
+    // and there is no answer, so the page shows the header and the two dates and nothing else.
     expect(text()).not.toContain('Smile Care');
-    expect(text()).toContain('No bookings in this range');
+    expect(text()).not.toContain('Al Nour');
+    const figures = (fixture.nativeElement as HTMLElement).querySelectorAll('.figure-value');
+    expect(figures).toHaveLength(0);
   });
 
   it('does not ask for a range that runs backwards, and says why', async () => {
