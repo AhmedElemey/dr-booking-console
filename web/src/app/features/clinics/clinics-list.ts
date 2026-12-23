@@ -53,9 +53,7 @@ import { ClinicCreateDialog } from './clinic-create-dialog';
         <ul class="due-list">
           @for (row of due(); track row.id) {
             <li>
-              <a [routerLink]="['/clinics', row.clinicId]">{{
-                languages.language() === 'ar' ? row.clinicNameAr : row.clinicNameEn
-              }}</a>
+              <a [routerLink]="['/clinics', row.clinicId]">{{ dueName(row) }}</a>
               <span class="muted">{{ row.planName }}</span>
               <span class="ltr-text">{{ money(row.amountEgp) }} {{ 'common.egp' | translate }}</span>
               <span class="muted">{{ 'subscription.renewsOn' | translate }} {{ row.renewsOn }}</span>
@@ -242,6 +240,11 @@ export class ClinicsList implements OnDestroy {
 
   protected name(clinic: Clinic): string {
     return localized(this.languages.language(), clinic.nameAr, clinic.nameEn);
+  }
+
+  /** The clinic's name in the language the console is in, for a due row that carries both. */
+  protected dueName(row: ClinicSubscription): string {
+    return localized(this.languages.language(), row.clinicNameAr, row.clinicNameEn);
   }
 
   /** The wizard that used to create clinics is gone, so this is the form that replaces it. */
