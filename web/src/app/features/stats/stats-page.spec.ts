@@ -121,6 +121,49 @@ describe('StatsPage', () => {
     expect(values).toContain('0.0%');
   });
 
+  it('drops the figures when a load fails instead of leaving the old ones on screen', async () => {
+    await flushOpen();
+    expect(text()).toContain('Smile Care');
+
+    const page = fixture.componentInstance as unknown as { toChanged: (value: string) => void };
+    page.toChanged('2026-12-22');
+    await tick();
+    const second = http.expectOne((r) => r.url.endsWith('/console/stats'));
+    second.flush({ code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+    await tick();
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Smile Care');
+    expect(text()).toContain('No bookings in this range');
+  });
+
+  it('does not ask for a range that runs backwards, and says why', async () => {
+    await flushOpen();
+
+    const page = fixture.componentInstance as unknown as { fromChanged: (value: string) => void };
+    page.fromChanged('2027-01-05');
+    await tick();
+    fixture.detectChanges();
+
+    // No request: the page refuses the range before it reaches the API.
+    http.expectNone((r) => r.url.endsWith('/console/stats'));
+    expect(text()).toContain('The start date must be on or before the end date.');
+    expect(text()).not.toContain('Smile Care');
+  });
+
+  it('does not ask for a range longer than a year, and says why', async () => {
+    await flushOpen();
+
+    const page = fixture.componentInstance as unknown as { fromChanged: (value: string) => void };
+    page.fromChanged('2024-01-01');
+    await tick();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.endsWith('/console/stats'));
+    expect(text()).toContain('The range can cover at most 366 days. Narrow it and try again.');
+    expect(text()).not.toContain('Smile Care');
+  });
+
   it('refetches when the range changes', async () => {
     await flushOpen();
 

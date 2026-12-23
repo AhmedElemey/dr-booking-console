@@ -685,6 +685,8 @@
     "clinic": "Clinic",
     "empty": "No bookings in this range. The figures above are all zero.",
     "clinicsWithBookings": "Clinics with bookings",
-    "publishedDoctorsNow": "Published doctors now"
+    "publishedDoctorsNow": "Published doctors now",
+    "rangeBackwards": "The start date must be on or before the end date.",
+    "rangeTooLong": "The range can cover at most 366 days. Narrow it and try again."
   }
 }

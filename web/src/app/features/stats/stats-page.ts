@@ -49,6 +49,12 @@ import { localized } from '../../core/i18n/localized';
       </mat-form-field>
     </div>
 
+    @if (rangeProblem(); as problem) {
+      <p class="range-problem" role="alert">
+        {{ (problem === 'backwards' ? 'stats.rangeBackwards' : 'stats.rangeTooLong') | translate }}
+      </p>
+    }
+
     @if (loading()) {
       <mat-progress-bar mode="indeterminate" />
     }
@@ -183,7 +189,12 @@ import { localized } from '../../core/i18n/localized';
         font-size: 13px;
         opacity: 0.8;
       }
-      .empty {
+      .range-problem {
+    color: var(--mat-sys-error, #b3261e);
+    margin: 0 0 1rem;
+  }
+
+  .empty {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -195,6 +206,9 @@ import { localized } from '../../core/i18n/localized';
   ],
 })
 export class StatsPage implements OnInit {
+  /** The endpoint answers 400 past this many days, so the page does not ask: it says so instead. */
+  protected static readonly MaxRangeDays = 366;
+
   private readonly api = inject(ConsoleApi);
 
   protected readonly languages = inject(LanguageService);
@@ -209,6 +223,9 @@ export class StatsPage implements OnInit {
 
   /** What the endpoint answered, or null before the first answer. */
   protected readonly stats = signal<PlatformStats | null>(null);
+
+  /** Why the range the page is holding cannot be asked for, or null when it can. */
+  protected readonly rangeProblem = signal<'backwards' | 'tooLong' | null>(null);
 
   // Only the newest answer lands: a range changed twice quickly must not show the first answer over the second.
   private sequence = 0;
@@ -225,12 +242,42 @@ export class StatsPage implements OnInit {
 
   protected fromChanged(value: string): void {
     this.from.set(value);
-    void this.load();
+    this.reload();
   }
 
   protected toChanged(value: string): void {
     this.to.set(value);
+    this.reload();
+  }
+
+  // A range the endpoint would refuse is not sent at all: the page says what is wrong with it, and the figures it was
+  // showing go, because they belong to a range the page is no longer asking about.
+  private reload(): void {
+    const from = this.from();
+    const to = this.to();
+    if (!from || !to) {
+      return;
+    }
+
+    if (from > to) {
+      this.rangeProblem.set('backwards');
+      this.stats.set(null);
+      return;
+    }
+
+    if (this.daysBetween(from, to) > StatsPage.MaxRangeDays) {
+      this.rangeProblem.set('tooLong');
+      this.stats.set(null);
+      return;
+    }
+
+    this.rangeProblem.set(null);
     void this.load();
+  }
+
+  // Both dates are `yyyy-MM-dd`, so the day count is whole days and needs no timezone of its own.
+  private daysBetween(from: string, to: string): number {
+    return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
   }
 
   protected nameOf(row: ClinicStatsRow): string {
@@ -257,7 +304,11 @@ export class StatsPage implements OnInit {
         this.stats.set(answer);
       }
     } catch {
-      // The interceptor has already said what went wrong; the page keeps the figures it was showing.
+      // The interceptor has already said what went wrong. The figures go: a number left on screen after a failed load
+      // reads as the answer for the range that is selected now.
+      if (mine === this.sequence) {
+        this.stats.set(null);
+      }
     } finally {
       if (mine === this.sequence) {
         this.loading.set(false);
