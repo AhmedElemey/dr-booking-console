@@ -668,5 +668,23 @@
     "planRequired": "A plan needs a name.",
     "amountRequired": "A payment needs an amount.",
     "paymentRecorded": "The payment is recorded."
+  },
+  "stats": {
+    "title": "The platform's numbers",
+    "subtitle": "Bookings, active clinics and no-shows, totalled over the whole platform for the range you pick. No patient name and no patient phone appears on this page.",
+    "from": "From",
+    "to": "To",
+    "totalsLabel": "Platform totals",
+    "bookingsCreated": "Bookings created",
+    "completed": "Completed visits",
+    "cancelledByPatient": "Cancelled by the patient",
+    "cancelledByClinic": "Cancelled by the clinic",
+    "noShow": "No-show",
+    "noShowRate": "No-show rate",
+    "newPatients": "New patients",
+    "clinic": "Clinic",
+    "empty": "No bookings in this range. The figures above are all zero.",
+    "clinicsWithBookings": "Clinics with bookings",
+    "publishedDoctorsNow": "Published doctors now"
   }
 }

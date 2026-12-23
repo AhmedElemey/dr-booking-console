@@ -45,6 +45,10 @@ import { LanguageService } from '../i18n/language.service';
           <mat-icon>sell</mat-icon>
           <span class="shell-nav-label">{{ 'shell.platformCoupons' | translate }}</span>
         </a>
+        <a routerLink="/stats" routerLinkActive="active">
+          <mat-icon>insights</mat-icon>
+          <span class="shell-nav-label">{{ 'shell.stats' | translate }}</span>
+        </a>
         <a routerLink="/reports" routerLinkActive="active">
           <mat-icon>flag</mat-icon>
           <span class="shell-nav-label">{{ 'shell.reports' | translate }}</span>

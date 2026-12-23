@@ -34,6 +34,10 @@ export const routes: Routes = [
           import('./features/offers/platform-coupons-page').then((m) => m.PlatformCouponsPage),
       },
       {
+        path: 'stats',
+        loadComponent: () => import('./features/stats/stats-page').then((m) => m.StatsPage),
+      },
+      {
         path: 'reports',
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
