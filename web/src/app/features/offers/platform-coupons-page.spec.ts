@@ -164,8 +164,9 @@ describe('PlatformCouponsPage', () => {
     };
 
     page.startNew();
-    // Everything but the code is filled, so the page's own check lets this through and the API is the one that answers.
-    page.draft.set({ ...filledDraft(), code: 'AB' });
+    // A code the page itself accepts, so the API is the one that answers: the page's own check covers the shape of a
+    // code, and a code that is already in use is only the API's to know.
+    page.draft.set({ ...filledDraft(), code: 'TAKEN10' });
     fixture.detectChanges();
     const saving = page.save();
     await Promise.resolve();
@@ -175,7 +176,7 @@ describe('PlatformCouponsPage', () => {
       {
         status: 400,
         code: 'VALIDATION_FAILED',
-        errors: { code: ['code must be 3-20 characters: letters A-Z, digits and hyphens.'] },
+        errors: { code: ['this code is already in use.'] },
       },
       { status: 400, statusText: 'Bad Request' },
     );
@@ -186,8 +187,8 @@ describe('PlatformCouponsPage', () => {
     // belongs to is found from the input the API named, not by position.
     const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
     // The console's own sentence for this refusal, not the API's: it is the same in both languages now.
-    expect(text()).toContain('A coupon code is 3-20 characters');
-    expect(field?.querySelector('.field-error')?.textContent).toContain('A coupon code is 3-20 characters');
+    expect(text()).toContain(en.errors.COUPON_CODE_TAKEN);
+    expect(field?.querySelector('.field-error')?.textContent).toContain(en.errors.COUPON_CODE_TAKEN);
     // The reason is under the field, so the generic toast does not repeat it.
     expect(toast.error).not.toHaveBeenCalled();
   });
@@ -202,7 +203,7 @@ describe('PlatformCouponsPage', () => {
     };
 
     page.startNew();
-    page.draft.set({ ...filledDraft(), code: 'AB' });
+    page.draft.set({ ...filledDraft(), code: 'TAKEN10' });
     fixture.detectChanges();
     const saving = page.save();
     await Promise.resolve();
@@ -212,7 +213,7 @@ describe('PlatformCouponsPage', () => {
         {
           status: 400,
           code: 'VALIDATION_FAILED',
-          errors: { code: ['code must be 3-20 characters: letters A-Z, digits and hyphens.'] },
+          errors: { code: ['this code is already in use.'] },
         },
         { status: 400, statusText: 'Bad Request' },
       );
@@ -221,8 +222,8 @@ describe('PlatformCouponsPage', () => {
 
     const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
     // The API answers in English whatever language the console asked for; the console has its own Arabic for it.
-    expect(field?.querySelector('.field-error')?.textContent).toContain('كود الخصم من 3 إلى 20 حرفًا');
-    expect(text()).not.toContain('code must be 3-20 characters');
+    expect(field?.querySelector('.field-error')?.textContent).toContain('كود الخصم مستخدم بالفعل');
+    expect(text()).not.toContain('this code is already in use');
   });
 
   it('shows the funding helper only while there is no reason to show', async () => {
@@ -310,5 +311,92 @@ describe('PlatformCouponsPage', () => {
     expect(text()).toContain(en.platformCoupons.errors.titleEnRequired);
     expect(text()).toContain(en.platformCoupons.errors.validFromRequired);
     expect(text()).toContain(en.platformCoupons.errors.validToRequired);
+  });
+
+  // Point 2 of the review: the page holds a code to the API's own rule before it sends it, so AB, a code in Arabic or
+  // one with a space is answered here instead of by the API.
+  it('refuses a code the API would refuse, without sending anything', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
+    };
+
+    for (const code of ['AB', 'رمضان', 'A B C']) {
+      page.startNew();
+      page.draft.set({ ...filledDraft(), code });
+      fixture.detectChanges();
+      await page.save();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      http.expectNone((r) => r.url.includes('/console/platform-coupons') && (r.method === 'POST' || r.method === 'PUT'));
+      const field = element().querySelector('input[name="code"]')?.closest('mat-form-field');
+      expect(field?.querySelector('.field-error')?.textContent).toContain(en.validation.couponCode);
+    }
+  });
+
+  // Point 2 of the review: a code the page accepts is upper-cased before it is checked, the same way it is sent.
+  it('accepts a lower-case code and checks it in capitals', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
+    };
+
+    page.startNew();
+    page.draft.set({ ...filledDraft(), code: 'ramadan-10' });
+    fixture.detectChanges();
+    const saving = page.save();
+    await Promise.resolve();
+
+    const request = http.expectOne((r) => r.url.endsWith('/console/platform-coupons') && r.method === 'POST');
+    expect((request.request.body as { code: string }).code).toBe('RAMADAN-10');
+    request.flush({ status: 500, code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+    await saving;
+  });
+
+  // Point 3 of the review: a fixed discount carries the same million the API holds it to.
+  it('refuses a fixed discount above a million, without sending anything', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
+    };
+
+    page.startNew();
+    page.draft.set({ ...filledDraft(), discountType: 'Fixed', value: 1_000_001 });
+    fixture.detectChanges();
+    await page.save();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.includes('/console/platform-coupons') && (r.method === 'POST' || r.method === 'PUT'));
+    const field = element().querySelector('input[name="value"]')?.closest('mat-form-field');
+    expect(field?.querySelector('.field-error')?.textContent).toContain(en.platformCoupons.errors.fixedAtMostMillion);
+  });
+
+  // The review asked for this one too: an end date before the start date is refused here.
+  it('refuses an end date before the start date, without sending anything', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
+    };
+
+    page.startNew();
+    page.draft.set({ ...filledDraft(), validFrom: '2027-01-01', validTo: '2026-12-01' });
+    fixture.detectChanges();
+    await page.save();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.includes('/console/platform-coupons') && (r.method === 'POST' || r.method === 'PUT'));
+    const field = element().querySelector('input[name="validTo"]')?.closest('mat-form-field');
+    expect(field?.querySelector('.field-error')?.textContent).toContain(en.validation.couponDates);
   });
 });
