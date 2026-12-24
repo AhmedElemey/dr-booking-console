@@ -493,6 +493,19 @@
     "egp": "ج.م"
   },
   "platformCoupons": {
+    "errors": {
+      "clinicsRequired": "اختر عيادة واحدة على الأقل.",
+      "codeRequired": "كود الكوبون مطلوب.",
+      "fixedAtMostMillion": "الخصم الثابت لا يزيد على 1,000,000 جنيه.",
+      "maxDiscountPositive": "أقصى خصم يجب أن يكون أكبر من صفر.",
+      "maxRedemptionsPositive": "عدد مرات الاستخدام يجب أن يكون واحدًا على الأقل.",
+      "perPatientLimitPositive": "حد الاستخدام للمريض الواحد يجب أن يكون واحدًا على الأقل.",
+      "titleArRequired": "العنوان بالعربية مطلوب.",
+      "titleEnRequired": "العنوان بالإنجليزية مطلوب.",
+      "validFromRequired": "تاريخ البداية مطلوب.",
+      "validToRequired": "تاريخ النهاية مطلوب.",
+      "valueRequired": "القيمة مطلوبة."
+    },
     "title": "كوبونات المنصة",
     "subtitle": "أكواد تديرها المنصة نفسها، لكل العيادات أو لعيادات مختارة. حدِّد من يتحمل الخصم: العيادة أو المنصة.",
     "new": "كوبون جديد",

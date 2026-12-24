@@ -493,6 +493,19 @@
     "egp": "EGP"
   },
   "platformCoupons": {
+    "errors": {
+      "clinicsRequired": "Choose at least one clinic.",
+      "codeRequired": "The code is required.",
+      "fixedAtMostMillion": "A fixed discount is 1,000,000 at most.",
+      "maxDiscountPositive": "The biggest discount must be more than zero.",
+      "maxRedemptionsPositive": "Uses must be at least one.",
+      "perPatientLimitPositive": "The limit per patient must be at least one.",
+      "titleArRequired": "The Arabic title is required.",
+      "titleEnRequired": "The English title is required.",
+      "validFromRequired": "The start date is required.",
+      "validToRequired": "The end date is required.",
+      "valueRequired": "The value is required."
+    },
     "title": "Platform coupons",
     "subtitle": "Codes the platform runs itself, for every clinic or for the clinics you pick. Say who carries the discount: the clinic or the platform.",
     "new": "New coupon",
