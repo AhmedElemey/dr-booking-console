@@ -15,6 +15,30 @@ describe('translations', () => {
     expect(keys).toContain('errors.UNKNOWN');
   });
 
+  // B23: the clinic page draws a group's heading from the catalogue's own group name (`groups.` + name), so a
+  // group the catalogue sends with no title here prints the raw key on the page.
+  it('give every feature group the catalogue sends a title in both languages', () => {
+    // The catalogue is dr-booking-backend's FeatureCatalog.cs; this is the set of groups it sends.
+    const groups = [
+      'Channels',
+      'Booking',
+      'Notifications',
+      'Language',
+      'Organisation',
+      'Payments',
+      'Records',
+      'Growth',
+      'Insight',
+      'Dental',
+    ];
+    const titles = (file: unknown): Record<string, string> =>
+      (file as { groups?: Record<string, string> }).groups ?? {};
+    for (const group of groups) {
+      expect(titles(ar)[group], `groups.${group} in ar.json`).toBeTruthy();
+      expect(titles(en)[group], `groups.${group} in en.json`).toBeTruthy();
+    }
+  });
+
   it('use the same interpolation placeholders in both languages', () => {
     const values = (obj: object, prefix = ''): Record<string, string> =>
       Object.fromEntries(
