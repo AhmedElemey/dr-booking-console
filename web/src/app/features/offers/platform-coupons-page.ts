@@ -428,12 +428,73 @@ export class PlatformCouponsPage {
     }
   }
 
-  /** The reasons the API gave for one field, in the console's language where it has its own wording. */
+  /**
+   * The reasons for one field: the ones this page found before sending and the ones the API gave, in the console's
+   * language where it has its own wording.
+   */
   protected fieldError(field: string): string[] {
     return (this.fieldErrors()[field.toLowerCase()] ?? []).map((message) => {
-      const key = knownApiMessageKey(message);
+      const key = knownApiMessageKey(message) ?? (message.startsWith('platformCoupons.') ? message : null);
       return key ? this.translate.instant(key) : message;
     });
+  }
+
+  /**
+   * The reasons to refuse a draft before it leaves the page, one key per field, so an empty form is answered where the
+   * supervisor is looking instead of by one general sentence from the API (C4).
+   */
+  private reasons(draft: CouponDraft): Record<string, string[]> {
+    const reasons: Record<string, string[]> = {};
+    const add = (field: string, key: string): void => {
+      (reasons[field] ??= []).push(key);
+    };
+
+    const code = draft.code.trim();
+    if (!code) {
+      add('code', 'platformCoupons.errors.codeRequired');
+    } else if (code.length > 20) {
+      add('code', 'platformCoupons.errors.codeTooLong');
+    }
+
+    if (!draft.titleAr.trim()) {
+      add('titlear', 'platformCoupons.errors.titleArRequired');
+    }
+    if (!draft.titleEn.trim()) {
+      add('titleen', 'platformCoupons.errors.titleEnRequired');
+    }
+
+    if (draft.value === null) {
+      add('value', 'platformCoupons.errors.valueRequired');
+    } else if (draft.value <= 0) {
+      add('value', 'platformCoupons.errors.valuePositive');
+    } else if (draft.discountType === 'Percent' && draft.value > 100) {
+      add('value', 'platformCoupons.errors.percentAtMost100');
+    }
+
+    if (draft.maxDiscountEgp !== null && draft.maxDiscountEgp <= 0) {
+      add('maxdiscountegp', 'platformCoupons.errors.maxDiscountPositive');
+    }
+
+    if (!draft.validFrom) {
+      add('validfrom', 'platformCoupons.errors.validFromRequired');
+    }
+    if (!draft.validTo) {
+      add('validto', 'platformCoupons.errors.validToRequired');
+    } else if (draft.validFrom && draft.validTo < draft.validFrom) {
+      add('validto', 'platformCoupons.errors.validToBeforeFrom');
+    }
+
+    if (draft.maxRedemptions !== null && draft.maxRedemptions < 1) {
+      add('maxredemptions', 'platformCoupons.errors.maxRedemptionsPositive');
+    }
+    if (draft.perPatientLimit !== null && draft.perPatientLimit < 1) {
+      add('perpatientlimit', 'platformCoupons.errors.perPatientLimitPositive');
+    }
+    if (!draft.appliesToAllClinics && draft.clinicIds.length === 0) {
+      add('clinicids', 'platformCoupons.errors.clinicsRequired');
+    }
+
+    return reasons;
   }
 
   protected startNew(): void {
@@ -500,6 +561,13 @@ export class PlatformCouponsPage {
   protected async save(): Promise<void> {
     const draft = this.draft();
     if (!draft) {
+      return;
+    }
+
+    // Checked here first: a form the page can already answer is not sent, and every reason sits under its own field.
+    const reasons = this.reasons(draft);
+    if (Object.keys(reasons).length > 0) {
+      this.fieldErrors.set(reasons);
       return;
     }
 
