@@ -494,20 +494,17 @@
   },
   "platformCoupons": {
     "errors": {
+      "clinicsRequired": "Choose at least one clinic.",
       "codeRequired": "The code is required.",
-      "codeTooLong": "The code is 20 characters at most.",
-      "titleArRequired": "The Arabic title is required.",
-      "titleEnRequired": "The English title is required.",
-      "valueRequired": "The value is required.",
-      "valuePositive": "The value must be more than zero.",
-      "percentAtMost100": "A percentage is 100 at most.",
-      "validFromRequired": "The start date is required.",
-      "validToRequired": "The end date is required.",
-      "validToBeforeFrom": "The end date cannot be before the start date.",
+      "fixedAtMostMillion": "A fixed discount is 1,000,000 at most.",
+      "maxDiscountPositive": "The biggest discount must be more than zero.",
       "maxRedemptionsPositive": "Uses must be at least one.",
       "perPatientLimitPositive": "The limit per patient must be at least one.",
-      "maxDiscountPositive": "The biggest discount must be more than zero.",
-      "clinicsRequired": "Choose at least one clinic."
+      "titleArRequired": "The Arabic title is required.",
+      "titleEnRequired": "The English title is required.",
+      "validFromRequired": "The start date is required.",
+      "validToRequired": "The end date is required.",
+      "valueRequired": "The value is required."
     },
     "title": "Platform coupons",
     "subtitle": "Codes the platform runs itself, for every clinic or for the clinics you pick. Say who carries the discount: the clinic or the platform.",
