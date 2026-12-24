@@ -115,6 +115,7 @@ describe('PlatformCouponsPage', () => {
     const page = fixture.componentInstance as unknown as {
       startNew(): void;
       startEdit(coupon: PlatformCoupon): void;
+      draft: { set: (value: unknown) => void };
       save(): Promise<void>;
     };
 
@@ -134,6 +135,8 @@ describe('PlatformCouponsPage', () => {
     };
 
     page.startNew();
+    // Filled, because an empty form is refused on the page and this test is about what the box sends.
+    page.draft.set(filledDraft());
     fixture.detectChanges();
     expect(await saved()).toBe(false);
 
@@ -156,13 +159,14 @@ describe('PlatformCouponsPage', () => {
     await settle();
     const page = fixture.componentInstance as unknown as {
       startNew(): void;
-      draft: { code: string };
+      draft: { set: (value: unknown) => void };
       save(): Promise<void>;
     };
 
     page.startNew();
+    // Everything but the code is filled, so the page's own check lets this through and the API is the one that answers.
+    page.draft.set({ ...filledDraft(), code: 'AB' });
     fixture.detectChanges();
-    page.draft.code = 'AB';
     const saving = page.save();
     await Promise.resolve();
 
@@ -193,13 +197,13 @@ describe('PlatformCouponsPage', () => {
     await settle();
     const page = fixture.componentInstance as unknown as {
       startNew(): void;
-      draft: { code: string };
+      draft: { set: (value: unknown) => void };
       save(): Promise<void>;
     };
 
     page.startNew();
+    page.draft.set({ ...filledDraft(), code: 'AB' });
     fixture.detectChanges();
-    page.draft.code = 'AB';
     const saving = page.save();
     await Promise.resolve();
     http
@@ -226,6 +230,7 @@ describe('PlatformCouponsPage', () => {
     const page = fixture.componentInstance as unknown as {
       startNew(): void;
       save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
     };
     const fundingField = (): Element | undefined =>
       [...element().querySelectorAll('mat-form-field')].find((field) =>
@@ -233,6 +238,7 @@ describe('PlatformCouponsPage', () => {
       );
 
     page.startNew();
+    page.draft.set(filledDraft());
     fixture.detectChanges();
     expect(fundingField()?.textContent).toContain(en.platformCoupons.fundingHint);
 
