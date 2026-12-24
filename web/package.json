@@ -9,7 +9,8 @@
     "test": "ng test --watch=false",
     "lint": "ng lint",
     "build:mock": "ng build --configuration development",
-    "check:deploy-routes": "node scripts/check-deploy-routes.mjs"
+    "check:deploy-routes": "node scripts/check-deploy-routes.mjs",
+    "check:deploy-cache": "node scripts/check-deploy-cache.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.4",

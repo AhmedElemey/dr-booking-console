@@ -49,6 +49,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run check:deploy-routes
+      - run: npm run check:deploy-cache
       - run: npm test
       - run: npm run build
       - run: npm run build:mock
