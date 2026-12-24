@@ -434,7 +434,9 @@ export class PlatformCouponsPage {
    */
   protected fieldError(field: string): string[] {
     return (this.fieldErrors()[field.toLowerCase()] ?? []).map((message) => {
-      const key = knownApiMessageKey(message) ?? (message.startsWith('platformCoupons.') ? message : null);
+      const key =
+        knownApiMessageKey(message) ??
+        (message.startsWith('platformCoupons.') || message.startsWith('validation.') ? message : null);
       return key ? this.translate.instant(key) : message;
     });
   }
@@ -449,11 +451,13 @@ export class PlatformCouponsPage {
       (reasons[field] ??= []).push(key);
     };
 
-    const code = draft.code.trim();
+    // The API's own rule for a code, checked here first: 3 to 20 characters, A-Z, digits and hyphens, on the code the
+    // console is about to send. The field already stops at 20 characters, so one text states the whole rule.
+    const code = draft.code.trim().toUpperCase();
     if (!code) {
       add('code', 'platformCoupons.errors.codeRequired');
-    } else if (code.length > 20) {
-      add('code', 'platformCoupons.errors.codeTooLong');
+    } else if (!/^[A-Z0-9-]{3,20}$/.test(code)) {
+      add('code', 'validation.couponCode');
     }
 
     if (!draft.titleAr.trim()) {
@@ -466,9 +470,12 @@ export class PlatformCouponsPage {
     if (draft.value === null) {
       add('value', 'platformCoupons.errors.valueRequired');
     } else if (draft.value <= 0) {
-      add('value', 'platformCoupons.errors.valuePositive');
+      add('value', 'validation.couponValue');
     } else if (draft.discountType === 'Percent' && draft.value > 100) {
-      add('value', 'platformCoupons.errors.percentAtMost100');
+      add('value', 'validation.couponPercent');
+    } else if (draft.discountType === 'Fixed' && draft.value > 1_000_000) {
+      // The API holds a fixed discount to a million, like every other money amount it takes.
+      add('value', 'platformCoupons.errors.fixedAtMostMillion');
     }
 
     if (draft.maxDiscountEgp !== null && draft.maxDiscountEgp <= 0) {
@@ -481,7 +488,7 @@ export class PlatformCouponsPage {
     if (!draft.validTo) {
       add('validto', 'platformCoupons.errors.validToRequired');
     } else if (draft.validFrom && draft.validTo < draft.validFrom) {
-      add('validto', 'platformCoupons.errors.validToBeforeFrom');
+      add('validto', 'validation.couponDates');
     }
 
     if (draft.maxRedemptions !== null && draft.maxRedemptions < 1) {
