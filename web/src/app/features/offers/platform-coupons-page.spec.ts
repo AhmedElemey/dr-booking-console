@@ -57,6 +57,27 @@ describe('PlatformCouponsPage', () => {
 
   afterEach(() => http.verify());
 
+  // A draft with every field the page checks filled in, so a test that is about the API's answer reaches the API.
+  const filledDraft = () => ({
+    code: 'RAMADAN10',
+    titleAr: 'خصم رمضان',
+    titleEn: 'Ramadan offer',
+    descriptionAr: '',
+    descriptionEn: '',
+    discountType: 'Percent' as const,
+    value: 10,
+    maxDiscountEgp: null,
+    validFrom: '2026-12-01',
+    validTo: '2027-01-01',
+    maxRedemptions: null,
+    perPatientLimit: 1,
+    isActive: true,
+    appliesToAllClinics: true,
+    clinicIds: [] as string[],
+    funding: 'Clinic' as const,
+    firstBookingOnly: false,
+  });
+
   async function settle(): Promise<void> {
     const coupons = http.expectOne((r) => r.url.includes('/console/platform-coupons'));
     coupons.flush({ items: [coupon], page: 1, pageSize: 100, totalCount: 1 });
@@ -240,9 +261,12 @@ describe('PlatformCouponsPage', () => {
     const page = fixture.componentInstance as unknown as {
       startNew(): void;
       save(): Promise<void>;
+      draft: { set: (value: unknown) => void };
     };
 
     page.startNew();
+    // Every field the page checks is filled, so this test is about the API's answer and not about the page's own check.
+    page.draft.set(filledDraft());
     fixture.detectChanges();
     const saving = page.save();
     await Promise.resolve();
@@ -253,5 +277,32 @@ describe('PlatformCouponsPage', () => {
     await saving;
 
     expect(toast.error).toHaveBeenCalled();
+  });
+
+  // C4: an empty form is answered on the page itself, and no request leaves it.
+  it('sends nothing when the form is empty and puts the reason under each field', async () => {
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      startNew(): void;
+      save(): Promise<void>;
+    };
+
+    page.startNew();
+    fixture.detectChanges();
+    await page.save();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Not a POST, not a PUT: the page refused the form before the API ever saw it.
+    http.expectNone(
+      (r) => r.url.includes('/console/platform-coupons') && (r.method === 'POST' || r.method === 'PUT'),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    // One reason per missing field, under that field, instead of one general sentence.
+    expect(text()).toContain(en.platformCoupons.errors.codeRequired);
+    expect(text()).toContain(en.platformCoupons.errors.titleArRequired);
+    expect(text()).toContain(en.platformCoupons.errors.titleEnRequired);
+    expect(text()).toContain(en.platformCoupons.errors.validFromRequired);
+    expect(text()).toContain(en.platformCoupons.errors.validToRequired);
   });
 });
