@@ -43,13 +43,22 @@ const due = {
   updatedAt: '2026-12-01T09:00:00Z',
 };
 
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 // The renewals due beside the clinics list (F12.3, Dec 22, 2026): what the platform is owed now, drawn from the due
 // endpoint, and nothing at all when every plan is paid up. Nothing here suspends a clinic.
 describe('ClinicsList renewals due', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ClinicsList>;
+
+  // The due rows arrive on their own promise, and the signal they set reaches the DOM on the next change detection.
+  // One setTimeout(0) was enough on a quiet machine and not on a loaded one, which is how main went red on 2f5a9b6d:
+  // the test drew the page before the rows were in, so .due-card was not there yet.
+  const settle = async (): Promise<void> => {
+    for (let turn = 0; turn < 5; turn += 1) {
+      await Promise.resolve();
+    }
+    fixture.detectChanges();
+  };
 
   const mount = async (dueRows: unknown[]): Promise<void> => {
     TestBed.configureTestingModule({
@@ -69,8 +78,7 @@ describe('ClinicsList renewals due', () => {
     http
       .expectOne((request) => request.url.includes('/console/subscriptions/due'))
       .flush({ items: dueRows, page: 1, pageSize: 50, totalCount: dueRows.length });
-    fixture.detectChanges();
-    await tick();
+    await settle();
   };
 
   const dueSection = (): HTMLElement | null =>
