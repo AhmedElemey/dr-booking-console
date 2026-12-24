@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "lint": "ng lint",
-    "build:mock": "ng build --configuration development"
+    "build:mock": "ng build --configuration development",
+    "check:deploy-routes": "node scripts/check-deploy-routes.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.4",
