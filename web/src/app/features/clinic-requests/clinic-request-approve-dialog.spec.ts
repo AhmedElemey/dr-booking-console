@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { provideTestTranslations } from '../../../testing/test-providers';
@@ -20,9 +20,9 @@ const request = (overrides: Partial<ClinicSignupRequest> = {}): ClinicSignupRequ
   clinicNameAr: 'عيادة سارة',
   clinicNameEn: 'Sara Clinic',
   governorateId: 'g1',
+  cityId: 'c1',
   governorateNameAr: 'القاهرة',
   governorateNameEn: 'Cairo',
-  cityId: 'c1',
   cityNameAr: 'مدينة نصر',
   cityNameEn: 'Nasr City',
   note: null,
@@ -47,7 +47,14 @@ const places = {
       sortOrder: 1,
       isActive: true,
       cities: [
-        { id: 'c1', governorateId: 'g1', nameAr: 'مدينة نصر', nameEn: 'Nasr City', sortOrder: 1, isActive: true },
+        {
+          id: 'c1',
+          governorateId: 'g1',
+          nameAr: 'مدينة نصر',
+          nameEn: 'Nasr City',
+          sortOrder: 1,
+          isActive: true,
+        },
       ],
     },
   ],
@@ -58,7 +65,7 @@ describe('ClinicRequestApproveDialog', () => {
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let http: HttpTestingController;
 
-  async function open(data: ClinicSignupRequest) {
+  async function open(data: ClinicSignupRequest): Promise<ComponentFixture<ClinicRequestApproveDialog>> {
     closed = undefined;
     toast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
@@ -75,63 +82,70 @@ describe('ClinicRequestApproveDialog', () => {
     const fixture = TestBed.createComponent(ClinicRequestApproveDialog);
     fixture.detectChanges();
     http = TestBed.inject(HttpTestingController);
+    // The place selects are filled from the platform's own list before the form can be sent.
     http.expectOne((r) => r.url.includes('/console/places')).flush(places);
+    fixture.detectChanges();
     await fixture.whenStable();
     return fixture;
   }
 
-  const model = (fixture: Awaited<ReturnType<typeof open>>) =>
+  const model = (fixture: ComponentFixture<ClinicRequestApproveDialog>) =>
     fixture.componentInstance as unknown as {
-      draft: {
-        nameAr: string;
-        nameEn: string;
-        addressAr: string;
-        addressEn: string;
-        phone: string;
-        slug: string;
-        governorateId: string;
-        cityId: string;
-      };
-      callConfirmed: { set(value: boolean): void };
       complete(): boolean;
       save(): Promise<void>;
     };
 
-  const confirmButton = (fixture: Awaited<ReturnType<typeof open>>) => {
-    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+  const el = (fixture: ComponentFixture<ClinicRequestApproveDialog>) =>
+    fixture.nativeElement as HTMLElement;
+
+  /** Typed the way a supervisor types it, so the control and the model agree. */
+  async function type(
+    fixture: ComponentFixture<ClinicRequestApproveDialog>,
+    name: string,
+    value: string,
+  ): Promise<void> {
+    const input = el(fixture).querySelector(`input[name="${name}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function tickCall(fixture: ComponentFixture<ClinicRequestApproveDialog>): void {
+    const box = el(fixture).querySelector('mat-checkbox input') as HTMLInputElement;
+    box.click();
+    fixture.detectChanges();
+  }
+
+  const confirmButton = (fixture: ComponentFixture<ClinicRequestApproveDialog>) => {
+    const buttons = [...el(fixture).querySelectorAll('button')];
     return buttons[buttons.length - 1] as HTMLButtonElement;
   };
 
   // Owner decision of 28 Dec: a number that is already a patient account is approved only after the admin calls it.
   it('keeps the approval shut until the call is confirmed for a patient account', async () => {
     const fixture = await open(request({ phoneHasPatientAccount: true }));
-    const el = fixture.nativeElement as HTMLElement;
-    const dialog = model(fixture);
 
-    expect(el.textContent).toContain('This number already has a patient account');
-    expect(el.querySelector('mat-checkbox')).not.toBeNull();
+    expect(el(fixture).textContent).toContain('This number already has a patient account');
+    expect(el(fixture).querySelector('mat-checkbox')).not.toBeNull();
 
     // The address is the admin's to add, and the call is not confirmed yet: nothing to send.
-    dialog.draft.addressAr = 'شارع';
-    dialog.draft.addressEn = 'Street';
-    fixture.detectChanges();
-    expect(dialog.complete()).toBe(false);
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    expect(model(fixture).complete()).toBe(false);
     expect(confirmButton(fixture).disabled).toBe(true);
 
-    dialog.callConfirmed.set(true);
-    fixture.detectChanges();
-    expect(dialog.complete()).toBe(true);
+    tickCall(fixture);
+    expect(model(fixture).complete()).toBe(true);
     expect(confirmButton(fixture).disabled).toBe(false);
   });
 
   it('sends the clinic fields and the confirmation the API requires', async () => {
     const fixture = await open(request({ phoneHasPatientAccount: true }));
-    const dialog = model(fixture);
-    dialog.draft.addressAr = 'شارع';
-    dialog.draft.addressEn = 'Street';
-    dialog.callConfirmed.set(true);
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    tickCall(fixture);
 
-    const saving = dialog.save();
+    const saving = model(fixture).save();
     await Promise.resolve();
     const post = http.expectOne(
       (r) => r.url.endsWith('/console/clinic-requests/req-1/approve') && r.method === 'POST',
@@ -154,6 +168,7 @@ describe('ClinicRequestApproveDialog', () => {
       },
       patientAccountCallConfirmed: true,
     });
+
     const answer = {
       request: request({ status: 'approved' }),
       clinic: { id: 'clinic-9' },
@@ -169,18 +184,15 @@ describe('ClinicRequestApproveDialog', () => {
   // An ordinary number is approved without a call: the checkbox is not there to be ticked, and the flag stays false.
   it('asks for no call when the number is new to the platform', async () => {
     const fixture = await open(request());
-    const el = fixture.nativeElement as HTMLElement;
-    const dialog = model(fixture);
 
-    expect(el.textContent).not.toContain('This number already has a patient account');
-    expect(el.querySelector('mat-checkbox')).toBeNull();
+    expect(el(fixture).textContent).not.toContain('This number already has a patient account');
+    expect(el(fixture).querySelector('mat-checkbox')).toBeNull();
 
-    dialog.draft.addressAr = 'شارع';
-    dialog.draft.addressEn = 'Street';
-    fixture.detectChanges();
-    expect(dialog.complete()).toBe(true);
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    expect(model(fixture).complete()).toBe(true);
 
-    const saving = dialog.save();
+    const saving = model(fixture).save();
     await Promise.resolve();
     const post = http.expectOne((r) => r.url.endsWith('/approve'));
     expect(
@@ -197,23 +209,21 @@ describe('ClinicRequestApproveDialog', () => {
 
   it('will not approve without the address the admin adds', async () => {
     const fixture = await open(request());
-    const dialog = model(fixture);
 
-    expect(dialog.complete()).toBe(false);
-    dialog.draft.addressAr = 'شارع';
-    expect(dialog.complete()).toBe(false);
-    dialog.draft.addressEn = 'Street';
-    expect(dialog.complete()).toBe(true);
+    expect(model(fixture).complete()).toBe(false);
+    await type(fixture, 'addressAr', 'شارع');
+    expect(model(fixture).complete()).toBe(false);
+    await type(fixture, 'addressEn', 'Street');
+    expect(model(fixture).complete()).toBe(true);
   });
 
   it('keeps the dialog open and says why when the API refuses the approval', async () => {
     const fixture = await open(request({ phoneHasPatientAccount: true }));
-    const dialog = model(fixture);
-    dialog.draft.addressAr = 'شارع';
-    dialog.draft.addressEn = 'Street';
-    dialog.callConfirmed.set(true);
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    tickCall(fixture);
 
-    const saving = dialog.save();
+    const saving = model(fixture).save();
     await Promise.resolve();
     const post = http.expectOne((r) => r.url.endsWith('/approve'));
     post.flush(

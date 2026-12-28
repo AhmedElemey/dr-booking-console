@@ -45,6 +45,8 @@ const approved = (overrides: Partial<ClinicSignupRequest> = {}) => ({
   ownerWasExistingPatient: false,
 });
 
+const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 20, pendingCount: 0 };
+
 const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('ClinicRequestsPage', () => {
@@ -57,17 +59,23 @@ describe('ClinicRequestsPage', () => {
 
   const page = () =>
     fixture.componentInstance as unknown as {
-      rows: () => ClinicSignupRequest[];
-      pendingCount: () => number;
       startReject(row: ClinicSignupRequest): void;
       rejectReason: { set(value: string): void };
       reject(row: ClinicSignupRequest): Promise<void>;
       approve(row: ClinicSignupRequest): Promise<void>;
       statusChanged(value: string): void;
-      decidedBy(row: ClinicSignupRequest): string;
     };
 
   const host = () => fixture.nativeElement as HTMLElement;
+
+  /** Answers the list request a filter change sends, and lets the page draw what came back. */
+  async function load(body: object): Promise<void> {
+    page().statusChanged('pending');
+    http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush(body);
+    fixture.detectChanges();
+    await tick();
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
     closedWith = undefined;
@@ -85,24 +93,34 @@ describe('ClinicRequestsPage', () => {
     fixture = TestBed.createComponent(ClinicRequestsPage);
     fixture.detectChanges();
     http = TestBed.inject(HttpTestingController);
-    // The console's own accounts are read once, so a decided request can name the admin who decided it.
-    http
-      .expectOne((r) => r.url.includes('/console/admins'))
-      .flush({
-        admins: [{ id: 'admin-1', fullName: 'Ahmed', phone: '+201000000001', isActive: true }],
-        currentAdminId: 'admin-1',
-      });
-    const first = http.expectOne((r) => r.url.includes('/console/clinic-requests'));
-    firstRequest = first.request;
-    first.flush({ items: [request()], totalCount: 1, page: 1, pageSize: 20, pendingCount: 1 });
+    // Two reads leave the page at once: the requests, and the console's own accounts, so a decided request can name
+    // the admin who decided it. Both are answered here; a test that cares about the list loads it again itself.
+    const pending = http.match(() => true);
+    firstRequest = pending.find((r) => r.url.includes('/console/clinic-requests'))!.request;
+    for (const r of pending) {
+      r.flush(
+        r.request.url.includes('/console/admins')
+          ? {
+              admins: [
+                { id: 'admin-1', fullName: 'Ahmed', phone: '+201000000001', isActive: true },
+              ],
+              currentAdminId: 'admin-1',
+            }
+          : emptyPage,
+      );
+    }
     fixture.detectChanges();
     await tick();
+    fixture.detectChanges();
   });
 
   // The page opens on the work waiting for a decision, not on the archive: pending first, and the count beside it.
-  it('asks for the pending requests first and shows how many are waiting', () => {
+  it('asks for the pending requests first and shows how many are waiting', async () => {
     expect(firstRequest.params.get('status')).toBe('pending');
     expect(firstRequest.params.get('page')).toBe('1');
+
+    await load({ items: [request()], totalCount: 1, page: 1, pageSize: 20, pendingCount: 1 });
+
     expect(host().textContent).toContain('1 waiting for a decision');
     expect(host().textContent).toContain('Dr Sara');
   });
@@ -110,7 +128,7 @@ describe('ClinicRequestsPage', () => {
   // Owner decision of 28 Dec: a number that is already a patient account is called before it is approved, and the row
   // is where the admin sees that. An ordinary number must not carry the warning, or it stops meaning anything.
   it('marks only the row whose number already has a patient account', async () => {
-    http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush({
+    await load({
       items: [
         request({ id: 'a', doctorNameEn: 'Dr With Account', phoneHasPatientAccount: true }),
         request({ id: 'b', doctorNameEn: 'Dr Plain' }),
@@ -120,10 +138,6 @@ describe('ClinicRequestsPage', () => {
       pageSize: 20,
       pendingCount: 2,
     });
-    page().statusChanged('pending');
-    fixture.detectChanges();
-    await tick();
-    fixture.detectChanges();
 
     const rows = [...host().querySelectorAll('.request-row')];
     expect(rows.length).toBe(2);
@@ -156,9 +170,7 @@ describe('ClinicRequestsPage', () => {
     expect(post.request.body).toEqual({ reason: 'الرقم مش بتاع دكتور' });
     post.flush(request({ status: 'rejected', rejectReason: 'الرقم مش بتاع دكتور' }));
 
-    http
-      .expectOne((r) => r.url.includes('/console/clinic-requests'))
-      .flush({ items: [], totalCount: 0, page: 1, pageSize: 20, pendingCount: 0 });
+    http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush(emptyPage);
     await saving;
 
     expect(toast.success).toHaveBeenCalledWith('clinicRequests.rejectedToast');
@@ -172,6 +184,7 @@ describe('ClinicRequestsPage', () => {
     next.flush({ items: [], totalCount: 0, page: 1, pageSize: 20, pendingCount: 3 });
     fixture.detectChanges();
     await tick();
+    fixture.detectChanges();
 
     // The counter is the platform's, not the filter's: three are still waiting while the archive is shown.
     expect(host().textContent).toContain('3 waiting for a decision');
@@ -179,7 +192,7 @@ describe('ClinicRequestsPage', () => {
 
   // The owner's decision 4: every decision is recorded, with who made it and when.
   it('names the admin who decided a request, and when', async () => {
-    http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush({
+    await load({
       items: [
         request({
           status: 'approved',
@@ -193,10 +206,6 @@ describe('ClinicRequestsPage', () => {
       pageSize: 20,
       pendingCount: 0,
     });
-    page().statusChanged('approved');
-    fixture.detectChanges();
-    await tick();
-    fixture.detectChanges();
 
     const row = host().querySelector('.request-row') as HTMLElement;
     const text = row.textContent ?? '';
@@ -208,13 +217,14 @@ describe('ClinicRequestsPage', () => {
 
   it('opens the approval on the request, and reloads once the clinic is created', async () => {
     closedWith = approved();
-    await page().approve(request());
+    const approving = page().approve(request());
+    await Promise.resolve();
 
     expect(dialogs.open).toHaveBeenCalledWith(ClinicRequestApproveDialog, { data: request() });
+    http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush(emptyPage);
+    await approving;
+
     expect(toast.success).toHaveBeenCalledWith('clinicRequests.approvedToast');
-    http
-      .expectOne((r) => r.url.includes('/console/clinic-requests'))
-      .flush({ items: [], totalCount: 0, page: 1, pageSize: 20, pendingCount: 0 });
   });
 
   // A dialog that was cancelled created nothing, so the list is left as it was.
