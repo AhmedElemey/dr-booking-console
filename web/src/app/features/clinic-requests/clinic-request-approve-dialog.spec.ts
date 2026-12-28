@@ -166,6 +166,8 @@ describe('ClinicRequestApproveDialog', () => {
         latitude: null,
         longitude: null,
       },
+      doctorNameAr: 'د. سارة',
+      doctorNameEn: 'Dr Sara',
       patientAccountCallConfirmed: true,
     });
 
@@ -205,6 +207,27 @@ describe('ClinicRequestApproveDialog', () => {
       ownerWasExistingPatient: false,
     });
     await saving;
+  });
+
+  // The form the doctor filled in can carry one typed name for both languages, and the English one builds his link:
+  // the admin corrects it here, and an Arabic name is refused in that field.
+  it('refuses an English name that is not in Latin script', async () => {
+    const fixture = await open(request());
+
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    expect(model(fixture).complete()).toBe(true);
+
+    await type(fixture, 'doctorNameEn', 'د. سارة');
+    expect(model(fixture).complete()).toBe(false);
+    expect(el(fixture).textContent).toContain('Latin letters only');
+
+    await type(fixture, 'doctorNameEn', 'Dr Sara');
+    await type(fixture, 'nameEn', 'عيادة');
+    expect(model(fixture).complete()).toBe(false);
+
+    await type(fixture, 'nameEn', 'Sara Clinic');
+    expect(model(fixture).complete()).toBe(true);
   });
 
   it('will not approve without the address the admin adds', async () => {

@@ -67,6 +67,19 @@ import { localized } from '../../core/i18n/localized';
       }
 
       <div class="grid">
+        <!-- The doctor's own name, in both languages: the form he sent may carry one typed name for both, and the
+             English one is what his link is built from. -->
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'clinicRequests.doctorNameAr' | translate }}</mat-label>
+          <input matInput dir="rtl" [(ngModel)]="draft.doctorNameAr" name="doctorNameAr" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'clinicRequests.doctorNameEn' | translate }}</mat-label>
+          <input matInput dir="ltr" [(ngModel)]="draft.doctorNameEn" name="doctorNameEn" />
+          @if (doctorNameEnError(); as key) {
+            <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          }
+        </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameAr' | translate }}</mat-label>
           <input matInput dir="rtl" [(ngModel)]="draft.nameAr" name="nameAr" />
@@ -74,6 +87,9 @@ import { localized } from '../../core/i18n/localized';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.nameEn" name="nameEn" />
+          @if (clinicNameEnError(); as key) {
+            <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.addressAr' | translate }}</mat-label>
@@ -199,6 +215,8 @@ export class ClinicRequestApproveDialog {
 
   /** The clinic the doctor named, the line he can be reached on, and the place he chose: all editable, none invented. */
   protected draft = {
+    doctorNameAr: this.request.doctorNameAr ?? '',
+    doctorNameEn: this.request.doctorNameEn ?? '',
     nameAr: this.request.clinicNameAr ?? '',
     nameEn: this.request.clinicNameEn ?? '',
     addressAr: '',
@@ -245,6 +263,18 @@ export class ClinicRequestApproveDialog {
     if (!this.cities().some((city) => city.id === this.draft.cityId)) this.draft.cityId = '';
   }
 
+  /**
+   * The English name is what the doctor's link and his English listing are built from, so it has to be Latin script:
+   * an Arabic name saved in that field would produce a link no one can read.
+   */
+  protected doctorNameEnError(): string | null {
+    return isLatinName(this.draft.doctorNameEn) ? null : 'clinicRequests.latinRequired';
+  }
+
+  protected clinicNameEnError(): string | null {
+    return isLatinName(this.draft.nameEn) ? null : 'clinicRequests.latinRequired';
+  }
+
   protected phoneError(): string | null {
     const value = this.draft.phone.trim();
     if (!value) return null;
@@ -264,9 +294,11 @@ export class ClinicRequestApproveDialog {
   protected complete(): boolean {
     const d = this.draft;
     return (
-      [d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.phone].every(
+      [d.doctorNameAr, d.doctorNameEn, d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.phone].every(
         (value) => value.trim().length > 0,
       ) &&
+      !this.doctorNameEnError() &&
+      !this.clinicNameEnError() &&
       Boolean(d.governorateId) &&
       Boolean(d.cityId) &&
       !this.phoneError() &&
@@ -320,7 +352,15 @@ export class ClinicRequestApproveDialog {
     };
     return {
       clinic,
+      doctorNameAr: d.doctorNameAr.trim(),
+      doctorNameEn: d.doctorNameEn.trim(),
       patientAccountCallConfirmed: this.request.phoneHasPatientAccount && this.callConfirmed(),
     };
   }
+}
+
+/** Letters, digits and the punctuation a name carries, and nothing outside Latin script. */
+function isLatinName(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && /^[A-Za-z0-9 .,'&()/-]+$/.test(trimmed);
 }

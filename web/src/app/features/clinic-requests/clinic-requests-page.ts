@@ -256,11 +256,11 @@ import { ClinicRequestApproveDialog } from './clinic-request-approve-dialog';
       background: var(--mat-sys-surface-variant, #f1f1f1);
     }
 
-    .row-state[data-state='Approved'] {
+    .row-state[data-state='approved'] {
       background: #dff3e4;
     }
 
-    .row-state[data-state='Rejected'] {
+    .row-state[data-state='rejected'] {
       background: #fbe0e0;
     }
 

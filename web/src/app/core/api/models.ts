@@ -630,6 +630,9 @@ export interface ClinicSignupPage extends Page<ClinicSignupRequest> {
  */
 export interface ClinicSignupApproval {
   clinic: ClinicDraft;
+  /** The doctor's own name, corrected here when the form sent one name for both languages. */
+  doctorNameAr: string;
+  doctorNameEn: string;
   patientAccountCallConfirmed: boolean;
 }
 
