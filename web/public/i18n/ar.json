@@ -688,7 +688,11 @@
     "callConfirmed": "اتصلت بالرقم وتأكدت أنه رقم الطبيب",
     "callRequired": "أكد المكالمة قبل الموافقة.",
     "confirm": "الموافقة وإنشاء العيادة",
-    "syndicateInvalid": "رقم القيد لازم يكون من ٣ إلى ٢٠ رقمًا."
+    "syndicateInvalid": "رقم القيد لازم يكون من ٣ إلى ٢٠ رقمًا.",
+    "typeEnglishName": "اكتب الاسم بالإنجليزية. بالعربية: {{name}}",
+    "arabicReference": "الاسم بالعربية: {{name}}",
+    "placesUnavailable": "تعذر تحميل قائمة المدن. أعد المحاولة هنا.",
+    "retryPlaces": "إعادة المحاولة"
   },
   "subscription": {
     "title": "الاشتراك",
