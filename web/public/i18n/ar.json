@@ -687,7 +687,8 @@
     "doctorLine": "{{doctor}} · {{specialty}}",
     "callConfirmed": "اتصلت بالرقم وتأكدت أنه رقم الطبيب",
     "callRequired": "أكد المكالمة قبل الموافقة.",
-    "confirm": "الموافقة وإنشاء العيادة"
+    "confirm": "الموافقة وإنشاء العيادة",
+    "syndicateInvalid": "رقم القيد لازم يكون من ٣ إلى ٢٠ رقمًا."
   },
   "subscription": {
     "title": "الاشتراك",

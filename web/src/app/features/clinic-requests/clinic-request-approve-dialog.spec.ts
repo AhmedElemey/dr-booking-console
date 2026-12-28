@@ -230,6 +230,22 @@ describe('ClinicRequestApproveDialog', () => {
     expect(model(fixture).complete()).toBe(true);
   });
 
+  // The syndicate number is stored as digits only: an Arabic-Indic number is read as digits, and one that is not 3 to
+  // 20 of them keeps the approval shut rather than creating a clinic with a number nobody can check.
+  it('reads an Arabic-Indic syndicate number as digits, and refuses a short one', async () => {
+    const fixture = await open(request({ syndicateNumber: '١٢٣٤٥' }));
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    expect(el(fixture).textContent).toContain('12345');
+    expect(model(fixture).complete()).toBe(true);
+
+    const short = await open(request({ syndicateNumber: '١٢' }));
+    await type(short, 'addressAr', 'شارع');
+    await type(short, 'addressEn', 'Street');
+    expect(model(short).complete()).toBe(false);
+    expect(el(short).textContent).toContain('3 to 20 digits');
+  });
+
   it('will not approve without the address the admin adds', async () => {
     const fixture = await open(request());
 

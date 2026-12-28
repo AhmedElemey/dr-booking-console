@@ -687,7 +687,8 @@
     "doctorLine": "{{doctor}} · {{specialty}}",
     "callConfirmed": "I called the number and confirmed it is the doctor's",
     "callRequired": "Confirm the call before approving.",
-    "confirm": "Approve and create the clinic"
+    "confirm": "Approve and create the clinic",
+    "syndicateInvalid": "The syndicate number must be 3 to 20 digits."
   },
   "subscription": {
     "title": "Subscription",

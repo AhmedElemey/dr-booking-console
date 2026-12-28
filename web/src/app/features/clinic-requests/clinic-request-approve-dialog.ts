@@ -19,7 +19,7 @@ import {
   PlaceCity,
   Places,
 } from '../../core/api/models';
-import { normalizeClinicPhone } from '../../core/format/phone';
+import { normalizeClinicPhone, toAsciiDigits } from '../../core/format/phone';
 import { isValidClinicSlug } from '../../core/format/slug';
 import { ToastService } from '../../core/http/toast.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -143,6 +143,15 @@ import { localized } from '../../core/i18n/localized';
         {{ 'clinicRequests.doctorLine' | translate: { doctor: doctorName(), specialty: specialtyName() } }}
       </p>
 
+      <!-- The number the doctor typed on the form. The API stores it as digits only, so an Arabic-Indic number is
+           shown converted, and a number that is not 3 to 20 digits keeps the approval shut. -->
+      <p class="syndicate-line">
+        {{ 'clinicRequests.syndicate' | translate: { number: syndicateNumber() } }}
+      </p>
+      @if (syndicateError(); as key) {
+        <p class="field-error" role="alert">{{ key | translate }}</p>
+      }
+
       @if (request.phoneHasPatientAccount) {
         <mat-checkbox
           [ngModel]="callConfirmed()"
@@ -191,6 +200,9 @@ import { localized } from '../../core/i18n/localized';
     }
     .doctor-line {
       margin: 8px 0;
+    }
+    .syndicate-line {
+      margin: 0 0 8px;
     }
     .call-required {
       margin: 4px 0 0;
@@ -263,6 +275,16 @@ export class ClinicRequestApproveDialog {
     if (!this.cities().some((city) => city.id === this.draft.cityId)) this.draft.cityId = '';
   }
 
+  /** The syndicate number as the API stores it: digits only, Arabic-Indic digits converted. */
+  protected syndicateNumber(): string {
+    return toAsciiDigits(this.request.syndicateNumber ?? '').replace(/\D/g, '');
+  }
+
+  /** Three to twenty digits, the rule the form and the API apply. A request that breaks it is not approved. */
+  protected syndicateError(): string | null {
+    return /^\d{3,20}$/.test(this.syndicateNumber()) ? null : 'clinicRequests.syndicateInvalid';
+  }
+
   /**
    * The English name is what the doctor's link and his English listing are built from, so it has to be Latin script:
    * an Arabic name saved in that field would produce a link no one can read.
@@ -299,6 +321,7 @@ export class ClinicRequestApproveDialog {
       ) &&
       !this.doctorNameEnError() &&
       !this.clinicNameEnError() &&
+      !this.syndicateError() &&
       Boolean(d.governorateId) &&
       Boolean(d.cityId) &&
       !this.phoneError() &&
