@@ -28,8 +28,8 @@ describe('Shell', () => {
     // Each navigation link keeps a label element the small viewport can hide without losing the accessible name.
     const links = el.querySelectorAll('.shell-nav a');
     // Clinics, home offers, the platform's numbers, patient reports, platform settlement, platform coupons,
-    // verifications, places, admins, security: every one keeps its label.
-    expect(links.length).toBe(10);
+    // verifications, clinic requests, places, admins, security: every one keeps its label.
+    expect(links.length).toBe(11);
     for (const link of Array.from(links)) {
       expect(link.querySelector('.shell-nav-label')?.textContent?.trim()).toBeTruthy();
     }

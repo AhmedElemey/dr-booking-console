@@ -24,7 +24,8 @@
     "places": "Places",
     "reports": "Patient reports",
     "verifications": "Verification",
-    "stats": "Stats"
+    "stats": "Stats",
+    "clinicRequests": "Clinic requests"
   },
   "login": {
     "subtitleBefore": "Sign in to the ",
@@ -377,7 +378,9 @@
     "SESSION_EXPIRED": "This sign-in step expired. Enter your email and password again.",
     "PHONE_TAKEN": "An account with this mobile number already exists.",
     "PHONE_IN_USE": "This phone number belongs to another account type.",
-    "COUPON_CODE_TAKEN": "That coupon code is already in use."
+    "COUPON_CODE_TAKEN": "That coupon code is already in use.",
+    "PATIENT_ACCOUNT_CONFIRMATION_REQUIRED": "This number has a patient account: confirm the call before approving.",
+    "CLINIC_REQUEST_NOT_PENDING": "This request has already been decided."
   },
   "password": {
     "title": "Change password",
@@ -646,6 +649,46 @@
     "approvedSaved": "Approved: the badge shows on the site and in the app.",
     "rejectedSaved": "Refused: the doctor sees your reason and can send his papers again.",
     "rejectReasonRequired": "Write the reason before refusing."
+  },
+  "clinicRequests": {
+    "title": "Clinic requests",
+    "subtitle": "Doctors asking to join the platform. Nothing is created until a request is approved: the clinic and its owner come out of the approval.",
+    "status": "Status",
+    "anyStatus": "Every status",
+    "pending": "Waiting for a decision",
+    "approved": "Approved",
+    "rejected": "Refused",
+    "waiting": "{{count}} waiting for a decision",
+    "empty": "No requests in this status yet.",
+    "unavailable": "The requests could not be loaded. Try again.",
+    "phone": "Phone {{phone}}",
+    "syndicate": "Syndicate number {{number}}",
+    "specialty": "Specialty {{name}}",
+    "clinicName": "Clinic {{name}}",
+    "note": "The doctor's note: {{note}}",
+    "submittedAt": "Sent {{at}}",
+    "decidedBy": "Decided by {{who}}",
+    "decidedAt": "Decided {{at}}",
+    "reason": "Reason: {{reason}}",
+    "patientAccount": "This number already has a patient account",
+    "patientAccountHint": "Call the number and confirm it is the doctor's before approving. The account stays a patient in the app and becomes the clinic's owner in the dashboard.",
+    "approve": "Approve",
+    "reject": "Refuse",
+    "rejectReasonLabel": "Reason for the refusal",
+    "rejectHint": "The reason stays on the request with your name and the time.",
+    "rejectReasonRequired": "Write the reason for the refusal (at least 3 characters).",
+    "approvedToast": "Approved. The clinic is created and stays hidden until the doctor publishes it from the dashboard.",
+    "rejectedToast": "The request is refused.",
+    "approveTitle": "Approve the request",
+    "approveHint": "The fields come from the request. Add the clinic's address before approving.",
+    "doctorNameAr": "The doctor's name in Arabic",
+    "doctorNameEn": "The doctor's name in English",
+    "latinRequired": "Latin letters only: the doctor's link and his English name are built from this.",
+    "doctorLine": "{{doctor}} · {{specialty}}",
+    "callConfirmed": "I called the number and confirmed it is the doctor's",
+    "callRequired": "Confirm the call before approving.",
+    "confirm": "Approve and create the clinic",
+    "syndicateInvalid": "The syndicate number must be 3 to 20 digits."
   },
   "subscription": {
     "title": "Subscription",
