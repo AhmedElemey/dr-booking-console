@@ -8,6 +8,11 @@ import {
   AuditEntry,
   Clinic,
   ClinicDraft,
+  ClinicSignupApproval,
+  ClinicSignupApprovalResult,
+  ClinicSignupPage,
+  ClinicSignupRequest,
+  ClinicSignupStatus,
   ClinicFeatures,
   ClinicFilters,
   ClinicReportCounts,
@@ -408,6 +413,54 @@ export class ConsoleApi {
   /** A refusal needs a reason: the doctor reads it and sends his papers again. */
   rejectDoctorVerification(id: string, reason: string): Observable<DoctorVerification> {
     return this.http.post<DoctorVerification>(apiUrl(`/console/doctor-verifications/${id}/reject`), {
+      reason,
+    });
+  }
+
+  /**
+   * The doctors' «register your clinic» requests, newest first, with the count still waiting for a decision (CS2).
+   * Nothing is created by sending one: a request is a row the console decides on, and the clinic comes out of the
+   * approval, not out of the form. The API takes `pending`, `approved`, `rejected` or `all`.
+   */
+  clinicSignupRequests(
+    status: ClinicSignupStatus | null,
+    page = 1,
+    pageSize = 20,
+  ): Observable<ClinicSignupPage> {
+    const params = new HttpParams()
+      .set('status', status ?? 'all')
+      .set('page', page)
+      .set('pageSize', pageSize);
+    return this.http.get<ClinicSignupPage>(apiUrl('/console/clinic-requests'), {
+      params,
+      context: QUIET,
+    });
+  }
+
+  clinicSignupRequest(id: string): Observable<ClinicSignupRequest> {
+    return this.http.get<ClinicSignupRequest>(apiUrl(`/console/clinic-requests/${id}`), {
+      context: QUIET,
+    });
+  }
+
+  /**
+   * Approving creates the clinic (unpublished) and its owner doctor in one transaction on the API. A number that is
+   * already a patient account is only approved with the call confirmed: the API refuses it without that flag, so the
+   * confirmation is a rule of the server, not a tick box this page keeps to itself.
+   */
+  approveClinicSignup(
+    id: string,
+    body: ClinicSignupApproval,
+  ): Observable<ClinicSignupApprovalResult> {
+    return this.http.post<ClinicSignupApprovalResult>(
+      apiUrl(`/console/clinic-requests/${id}/approve`),
+      body,
+    );
+  }
+
+  /** A refusal needs a reason (3 to 500 characters): it stays on the request with the admin and the time. */
+  rejectClinicSignup(id: string, reason: string): Observable<ClinicSignupRequest> {
+    return this.http.post<ClinicSignupRequest>(apiUrl(`/console/clinic-requests/${id}/reject`), {
       reason,
     });
   }

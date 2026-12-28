@@ -47,6 +47,13 @@ export const routes: Routes = [
           import('./features/verifications/verifications-page').then((m) => m.VerificationsPage),
       },
       {
+        path: 'clinic-requests',
+        loadComponent: () =>
+          import('./features/clinic-requests/clinic-requests-page').then(
+            (m) => m.ClinicRequestsPage,
+          ),
+      },
+      {
         path: 'places',
         loadComponent: () => import('./features/places/places-page').then((m) => m.PlacesPage),
       },

@@ -572,3 +572,72 @@ export interface PlatformStats {
   totals: PlatformStatsTotals;
   clinics: ClinicStatsRow[];
 }
+
+/** Where one «register your clinic» request stands (CS1, 28 Dec 2026). The API answers in lower case. */
+export type ClinicSignupStatus = 'pending' | 'approved' | 'rejected';
+
+/**
+ * One request a doctor sent from the website or the app, as the console reviews it. Nothing exists on the platform until
+ * it is approved: no clinic and no account. The place and the specialty travel with their names in both languages, so
+ * the page shows them in the language it is being read in without a second call.
+ */
+export interface ClinicSignupRequest {
+  id: string;
+  doctorNameAr: string;
+  doctorNameEn: string;
+  /** The number as the API normalized it, E.164. */
+  phone: string;
+  /** A number only: the card itself is verified later, in the doctor-verification flow, once the account exists. */
+  syndicateNumber: string;
+  specialtyId: string;
+  specialtyNameAr: string;
+  specialtyNameEn: string;
+  clinicNameAr: string;
+  clinicNameEn: string;
+  governorateId: string;
+  cityId: string;
+  governorateNameAr: string;
+  governorateNameEn: string;
+  cityNameAr: string;
+  cityNameEn: string;
+  note: string | null;
+  status: ClinicSignupStatus;
+  rejectReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  /** The console account that decided it. The page shows its name from the admins list. */
+  decidedByAdminId: string | null;
+  /** The clinic the approval created, once it has one. */
+  createdClinicId: string | null;
+  /**
+   * The number already belongs to a patient account. The owner's decision of 28 Dec: the account stays a patient in the
+   * app and becomes the clinic's owner in the dashboard, so the admin calls the number and confirms it before
+   * approving. The form the doctor filled in never says this, and the clinic never sees his patient data.
+   */
+  phoneHasPatientAccount: boolean;
+  /** What the number's account is, when it has one: `patient`, `doctor`, a staff role or `admin`. */
+  accountRole: string | null;
+}
+
+/** One page of requests, with the count the console's own counter shows. */
+export interface ClinicSignupPage extends Page<ClinicSignupRequest> {
+  pendingCount: number;
+}
+
+/**
+ * What an approval sends: the clinic's own fields (`CreateClinicDto`, prefilled from the request, with the address the
+ * admin adds), plus the confirmation that the call was made when the number is a patient's.
+ */
+export interface ClinicSignupApproval {
+  clinic: ClinicDraft;
+  patientAccountCallConfirmed: boolean;
+}
+
+/** What the approval answers with: the decided request, the clinic it created and the owner it made or converted. */
+export interface ClinicSignupApprovalResult {
+  request: ClinicSignupRequest;
+  clinic: Clinic;
+  /** The doctor account behind the clinic. The console does not read it; the API answers with it for the record. */
+  owner: unknown;
+  ownerWasExistingPatient: boolean;
+}
