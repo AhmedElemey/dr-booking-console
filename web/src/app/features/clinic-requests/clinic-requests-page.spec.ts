@@ -96,7 +96,7 @@ describe('ClinicRequestsPage', () => {
     // Two reads leave the page at once: the requests, and the console's own accounts, so a decided request can name
     // the admin who decided it. Both are answered here; a test that cares about the list loads it again itself.
     const pending = http.match(() => true);
-    firstRequest = pending.find((r) => r.url.includes('/console/clinic-requests'))!.request;
+    firstRequest = pending.find((r) => r.request.url.includes('/console/clinic-requests'))!.request;
     for (const r of pending) {
       r.flush(
         r.request.url.includes('/console/admins')
