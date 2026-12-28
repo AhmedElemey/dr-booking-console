@@ -101,7 +101,7 @@ import { ClinicRequestApproveDialog } from './clinic-request-approve-dialog';
             <span>{{ 'clinicRequests.specialty' | translate: { name: specialtyName(row) } }}</span>
             <span>{{ 'clinicRequests.clinicName' | translate: { name: clinicName(row) } }}</span>
             <span>{{ place(row) }}</span>
-            <span>{{ 'clinicRequests.submittedAt' | translate: { at: when(row.createdAt) } }}</span>
+            <span>{{ 'clinicRequests.submittedAt' | translate: { at: submittedAt(row) } }}</span>
           </p>
 
           @if (row.note) {
@@ -118,7 +118,7 @@ import { ClinicRequestApproveDialog } from './clinic-request-approve-dialog';
                 <span>{{ 'clinicRequests.decidedBy' | translate: { who } }}</span>
               }
               @if (row.decidedAt) {
-                <span>{{ 'clinicRequests.decidedAt' | translate: { at: when(row.decidedAt) } }}</span>
+                <span>{{ 'clinicRequests.decidedAt' | translate: { at: decidedAt(row) } }}</span>
               }
             </p>
           }
@@ -381,6 +381,14 @@ export class ClinicRequestsPage {
 
   stateKey(status: ClinicSignupStatus): string {
     return `clinicRequests.${status}`;
+  }
+
+  submittedAt(row: ClinicSignupRequest): string {
+    return this.when(row.createdAt);
+  }
+
+  decidedAt(row: ClinicSignupRequest): string {
+    return row.decidedAt ? this.when(row.decidedAt) : '';
   }
 
   /** Who decided a request, by name. An account that has since been deleted leaves the line out, not a raw id. */
