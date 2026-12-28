@@ -169,6 +169,8 @@ describe('ClinicRequestsPage', () => {
     );
     expect(post.request.body).toEqual({ reason: 'الرقم مش بتاع دكتور' });
     post.flush(request({ status: 'rejected', rejectReason: 'الرقم مش بتاع دكتور' }));
+    // The refusal is awaited before the page reloads, so the list's own request is issued a turn later.
+    await tick();
 
     http.expectOne((r) => r.url.includes('/console/clinic-requests')).flush(emptyPage);
     await saving;
