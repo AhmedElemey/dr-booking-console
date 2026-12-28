@@ -63,7 +63,17 @@ import { localized } from '../../core/i18n/localized';
       <p class="muted">{{ 'clinicRequests.approveHint' | translate }}</p>
 
       @if (referenceFailed()) {
-        <p class="reference-error" role="alert">{{ 'clinics.referenceUnavailable' | translate }}</p>
+        <div class="reference-error" role="alert">
+          <span>{{ 'clinicRequests.placesUnavailable' | translate }}</span>
+          <button
+            mat-button
+            type="button"
+            [disabled]="placesLoading()"
+            (click)="retryPlaces()"
+          >
+            {{ 'clinicRequests.retryPlaces' | translate }}
+          </button>
+        </div>
       }
 
       <div class="grid">
@@ -76,8 +86,12 @@ import { localized } from '../../core/i18n/localized';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinicRequests.doctorNameEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.doctorNameEn" name="doctorNameEn" />
-          @if (doctorNameEnError(); as key) {
+          @if (doctorNameEnNeedsEntry && !draft.doctorNameEn.trim()) {
+            <mat-hint>{{ 'clinicRequests.typeEnglishName' | translate: { name: request.doctorNameAr } }}</mat-hint>
+          } @else if (doctorNameEnError(); as key) {
             <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          } @else if (doctorNameEnNeedsEntry) {
+            <mat-hint>{{ 'clinicRequests.arabicReference' | translate: { name: request.doctorNameAr } }}</mat-hint>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -87,8 +101,12 @@ import { localized } from '../../core/i18n/localized';
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.nameEn' | translate }}</mat-label>
           <input matInput dir="ltr" [(ngModel)]="draft.nameEn" name="nameEn" />
-          @if (clinicNameEnError(); as key) {
+          @if (clinicNameEnNeedsEntry && !draft.nameEn.trim()) {
+            <mat-hint>{{ 'clinicRequests.typeEnglishName' | translate: { name: request.clinicNameAr } }}</mat-hint>
+          } @else if (clinicNameEnError(); as key) {
             <mat-hint class="field-error" role="alert">{{ key | translate }}</mat-hint>
+          } @else if (clinicNameEnNeedsEntry) {
+            <mat-hint>{{ 'clinicRequests.arabicReference' | translate: { name: request.clinicNameAr } }}</mat-hint>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -104,6 +122,7 @@ import { localized } from '../../core/i18n/localized';
           <mat-select
             [(ngModel)]="draft.governorateId"
             name="governorateId"
+            [disabled]="placesLoading() || referenceFailed()"
             (ngModelChange)="governorateChanged()"
           >
             @for (governorate of governorates(); track governorate.id) {
@@ -115,7 +134,11 @@ import { localized } from '../../core/i18n/localized';
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'clinics.city' | translate }}</mat-label>
-          <mat-select [(ngModel)]="draft.cityId" name="cityId" [disabled]="!draft.governorateId">
+          <mat-select
+            [(ngModel)]="draft.cityId"
+            name="cityId"
+            [disabled]="!draft.governorateId || placesLoading() || referenceFailed()"
+          >
             @for (city of cities(); track city.id) {
               <mat-option [value]="city.id">{{ city.nameEn }} · {{ city.nameAr }}</mat-option>
             }
@@ -186,6 +209,13 @@ import { localized } from '../../core/i18n/localized';
     .field-error {
       color: var(--mat-sys-error);
     }
+    .reference-error {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block: 8px;
+    }
     .patient-account {
       display: flex;
       gap: 8px;
@@ -228,9 +258,11 @@ export class ClinicRequestApproveDialog {
   /** The clinic the doctor named, the line he can be reached on, and the place he chose: all editable, none invented. */
   protected draft = {
     doctorNameAr: this.request.doctorNameAr ?? '',
-    doctorNameEn: this.request.doctorNameEn ?? '',
+    doctorNameEn: containsArabic(this.request.doctorNameEn ?? '')
+      ? ''
+      : (this.request.doctorNameEn ?? ''),
     nameAr: this.request.clinicNameAr ?? '',
-    nameEn: this.request.clinicNameEn ?? '',
+    nameEn: containsArabic(this.request.clinicNameEn ?? '') ? '' : (this.request.clinicNameEn ?? ''),
     addressAr: '',
     addressEn: '',
     governorateId: this.request.governorateId ?? '',
@@ -240,15 +272,34 @@ export class ClinicRequestApproveDialog {
   };
   protected busy = false;
   protected readonly callConfirmed = signal(false);
+  protected readonly doctorNameEnNeedsEntry = containsArabic(this.request.doctorNameEn ?? '');
+  protected readonly clinicNameEnNeedsEntry = containsArabic(this.request.clinicNameEn ?? '');
   protected readonly referenceFailed = signal(false);
+  protected readonly placesLoading = signal(false);
   private readonly placeList = signal<Places>({ governorates: [] });
   protected readonly governorates = computed(() => this.placeList().governorates);
 
   constructor() {
-    // The place selects are filled from the platform's own list, so the clinic lands in a city that exists.
+    this.loadPlaces();
+  }
+
+  protected retryPlaces(): void {
+    this.loadPlaces();
+  }
+
+  private loadPlaces(): void {
+    if (this.placesLoading()) return;
+    this.placesLoading.set(true);
     this.api.places().subscribe({
-      next: (places) => this.placeList.set(places),
-      error: () => this.referenceFailed.set(true),
+      next: (places) => {
+        this.placeList.set(places);
+        this.referenceFailed.set(false);
+        this.placesLoading.set(false);
+      },
+      error: () => {
+        this.referenceFailed.set(true);
+        this.placesLoading.set(false);
+      },
     });
   }
 
@@ -290,10 +341,12 @@ export class ClinicRequestApproveDialog {
    * an Arabic name saved in that field would produce a link no one can read.
    */
   protected doctorNameEnError(): string | null {
+    if (this.doctorNameEnNeedsEntry && !this.draft.doctorNameEn.trim()) return null;
     return isLatinName(this.draft.doctorNameEn) ? null : 'clinicRequests.latinRequired';
   }
 
   protected clinicNameEnError(): string | null {
+    if (this.clinicNameEnNeedsEntry && !this.draft.nameEn.trim()) return null;
     return isLatinName(this.draft.nameEn) ? null : 'clinicRequests.latinRequired';
   }
 
@@ -315,6 +368,8 @@ export class ClinicRequestApproveDialog {
    */
   protected complete(): boolean {
     const d = this.draft;
+    const governorate = this.governorates().find((one) => one.id === d.governorateId);
+    const city = governorate?.cities.find((one) => one.id === d.cityId);
     return (
       [d.doctorNameAr, d.doctorNameEn, d.nameAr, d.nameEn, d.addressAr, d.addressEn, d.phone].every(
         (value) => value.trim().length > 0,
@@ -322,8 +377,7 @@ export class ClinicRequestApproveDialog {
       !this.doctorNameEnError() &&
       !this.clinicNameEnError() &&
       !this.syndicateError() &&
-      Boolean(d.governorateId) &&
-      Boolean(d.cityId) &&
+      Boolean(governorate && city) &&
       !this.phoneError() &&
       !this.slugError() &&
       (!this.request.phoneHasPatientAccount || this.callConfirmed())
@@ -380,6 +434,11 @@ export class ClinicRequestApproveDialog {
       patientAccountCallConfirmed: this.request.phoneHasPatientAccount && this.callConfirmed(),
     };
   }
+}
+
+/** True when a value contains Arabic-script letters, rather than an English name. */
+function containsArabic(value: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(value);
 }
 
 /** Letters, digits and the punctuation a name carries, and nothing outside Latin script. */

@@ -65,7 +65,10 @@ describe('ClinicRequestApproveDialog', () => {
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let http: HttpTestingController;
 
-  async function open(data: ClinicSignupRequest): Promise<ComponentFixture<ClinicRequestApproveDialog>> {
+  async function open(
+    data: ClinicSignupRequest,
+    failPlaces = false,
+  ): Promise<ComponentFixture<ClinicRequestApproveDialog>> {
     closed = undefined;
     toast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
@@ -83,7 +86,12 @@ describe('ClinicRequestApproveDialog', () => {
     fixture.detectChanges();
     http = TestBed.inject(HttpTestingController);
     // The place selects are filled from the platform's own list before the form can be sent.
-    http.expectOne((r) => r.url.includes('/console/places')).flush(places);
+    const placesRequest = http.expectOne((r) => r.url.includes('/console/places'));
+    if (failPlaces) {
+      placesRequest.flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
+    } else {
+      placesRequest.flush(places);
+    }
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture;
@@ -227,6 +235,48 @@ describe('ClinicRequestApproveDialog', () => {
     expect(model(fixture).complete()).toBe(false);
 
     await type(fixture, 'nameEn', 'Sara Clinic');
+    expect(model(fixture).complete()).toBe(true);
+  });
+
+  it('clears Arabic names from English fields and keeps the Arabic names as references', async () => {
+    const fixture = await open(request({ doctorNameEn: 'د. سارة', clinicNameEn: 'عيادة سارة' }));
+    const doctorNameEn = el(fixture).querySelector('input[name="doctorNameEn"]') as HTMLInputElement;
+    const clinicNameEn = el(fixture).querySelector('input[name="nameEn"]') as HTMLInputElement;
+
+    expect(doctorNameEn.value).toBe('');
+    expect(clinicNameEn.value).toBe('');
+    expect(el(fixture).textContent).toContain('Type the name in English. Arabic: د. سارة');
+    expect(el(fixture).textContent).toContain('Type the name in English. Arabic: عيادة سارة');
+  });
+
+  it('keeps Latin names prefilled in the English fields', async () => {
+    const fixture = await open(request({ doctorNameEn: 'Dr Sara', clinicNameEn: 'Sara Clinic' }));
+
+    expect((el(fixture).querySelector('input[name="doctorNameEn"]') as HTMLInputElement).value).toBe('Dr Sara');
+    expect((el(fixture).querySelector('input[name="nameEn"]') as HTMLInputElement).value).toBe('Sara Clinic');
+    expect(el(fixture).textContent).not.toContain('Type the name in English. Arabic:');
+  });
+
+  it('shows a city-list error inside the dialog and retries the load', async () => {
+    const fixture = await open(request(), true);
+    const text = () => el(fixture).textContent ?? '';
+    const retryButton = (): HTMLButtonElement | undefined =>
+      [...el(fixture).querySelectorAll('button')].find((button) => (button.textContent ?? '').includes('Retry'));
+
+    expect(text()).toContain("Couldn't load the city list. Retry here.");
+    expect(retryButton()).toBeDefined();
+    await type(fixture, 'addressAr', 'شارع');
+    await type(fixture, 'addressEn', 'Street');
+    expect(model(fixture).complete()).toBe(false);
+
+    retryButton()!.click();
+    fixture.detectChanges();
+    const retry = http.expectOne((r) => r.url.includes('/console/places'));
+    retry.flush(places);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(text()).not.toContain("Couldn't load the city list. Retry here.");
     expect(model(fixture).complete()).toBe(true);
   });
 

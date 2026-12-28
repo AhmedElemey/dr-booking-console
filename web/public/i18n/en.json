@@ -688,7 +688,11 @@
     "callConfirmed": "I called the number and confirmed it is the doctor's",
     "callRequired": "Confirm the call before approving.",
     "confirm": "Approve and create the clinic",
-    "syndicateInvalid": "The syndicate number must be 3 to 20 digits."
+    "syndicateInvalid": "The syndicate number must be 3 to 20 digits.",
+    "typeEnglishName": "Type the name in English. Arabic: {{name}}",
+    "arabicReference": "Arabic: {{name}}",
+    "placesUnavailable": "Couldn't load the city list. Retry here.",
+    "retryPlaces": "Retry"
   },
   "subscription": {
     "title": "Subscription",
